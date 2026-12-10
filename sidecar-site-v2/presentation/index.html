@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidecar — Final Presentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--p:#5B34D6;--pd:#4423B0;--pl:#EDE7FD;--ink:#17151F;--paper:#F7F5FB;--mut:#4A4658;--line:#E4DFEE}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0E0C14;color:var(--ink);font-family:Inter,system-ui,sans-serif}
+button{font:inherit;cursor:pointer}
+.app{height:100%;display:flex;flex-direction:column}
+.wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.stage{width:1920px;height:1080px;position:absolute;left:50%;top:50%;transform-origin:center center}
+.slide{position:absolute;inset:0;display:none;padding:128px;overflow:hidden}
+.slide.on{display:flex}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;font-weight:600}
+p{margin:0}
+.kicker{font-size:30px;font-weight:600;letter-spacing:4px}
+.h2{font-size:80px;line-height:1.08;letter-spacing:-1px}
+.card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:48px;display:flex;flex-direction:column;gap:16px}
+.card h3{font-size:42px}
+.card p{font-size:30px;line-height:1.4;color:var(--mut)}
+.num{width:64px;height:64px;border-radius:50%;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;font-family:"Space Grotesk";font-size:30px;font-weight:600}
+.vid{border-radius:20px;background:#000;display:block}
+.bar{height:56px;background:#0E0C14;color:#C9C3D6;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:14px;border-top:1px solid #26222F}
+.bar .b{background:#26222F;border:none;color:#F7F5FB;border-radius:8px;padding:8px 12px;min-height:36px}
+.bar .b:hover{background:#352F42}
+.bar .b.on{background:var(--p)}
+.bar .sp{flex:1}
+.notes{background:#17151F;color:#F7F5FB;border-top:1px solid #26222F;padding:14px 20px;font-size:17px;line-height:1.55;max-height:30vh;overflow:auto;display:none}
+.notes.show{display:block}
+.notes .t{color:#B9A6F7;font-size:13px;font-weight:600;letter-spacing:1px;margin-bottom:6px}
+.script{position:fixed;inset:0;background:var(--paper);overflow:auto;display:none;z-index:10}
+.script.show{display:block}
+.script .inner{max-width:820px;margin:0 auto;padding:40px 24px 80px}
+.script h1{font-size:34px;margin-bottom:6px}
+.script h2{font-size:24px;margin:36px 0 4px}
+.script .meta{color:#6B6678;font-size:14px;margin-bottom:12px}
+.script .row{display:grid;grid-template-columns:110px 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.script .tm{font-size:13px;color:var(--p);font-weight:600;padding-top:3px}
+.script .lbl{font-size:13px;font-weight:600;color:#6B6678;margin-bottom:4px}
+.script .txt{font-size:18px;line-height:1.6}
+.script .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pbtn{background:var(--p);color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:600}
+.sbtn{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+.dots{display:flex;gap:6px}
+.dots i{width:8px;height:8px;border-radius:50%;background:#3A3446;display:block}
+.dots i.on{background:#B9A6F7}
+.dots i.sec{margin-left:10px}
+@media print{.app{display:none}.script{display:block;position:static}.script .top{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="wrap" id="wrap"><div class="stage" id="stage"></div></div>
+  <div class="notes" id="notes" aria-live="polite"></div>
+  <div class="bar">
+    <button class="b" id="prev" aria-label="Previous slide">←</button>
+    <span id="count" style="min-width:64px;text-align:center"></span>
+    <button class="b" id="next" aria-label="Next slide">→</button>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <span id="secname" style="margin-left:8px"></span>
+    <span class="sp"></span>
+    <button class="b" id="jump1">Project video</button>
+    <button class="b" id="jump2">Process video</button>
+    <button class="b" id="notesBtn" aria-pressed="false">Notes (N)</button>
+    <button class="b" id="scriptBtn">Full script</button>
+    <button class="b" id="fsBtn">Fullscreen (F)</button>
+  </div>
+</div>
+<div class="script" id="script"><div class="inner" id="scriptInner"></div></div>
+
+<script>
+(() => {
+const LOGO = (c, s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="20" width="60" height="60" rx="12" fill="none" stroke="${c}" stroke-width="9"/><rect x="74" y="32" width="20" height="48" rx="8" fill="${c}"/></svg>`;
+const ARROW = `<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#5B34D6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="align-self:center;flex-shrink:0"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+const bg = (c) => `background:${c};`;
+
+const SLIDES = [
+/* ---------------- PROJECT VIDEO ---------------- */
+{sec:1, t:"0:00–0:15", label:"Cover", style:bg("#5B34D6")+"color:#F7F5FB;flex-direction:column;justify-content:center;gap:40px", html:`
+  ${LOGO("#F7F5FB",160)}
+  <h1 style="font-size:160px;line-height:1;letter-spacing:-4px">Sidecar</h1>
+  <p style="font-size:48px;color:#E4DCFC">Your process, captured as you go.</p>
+  <p style="position:absolute;left:128px;bottom:64px;font-size:28px;color:#D4C7FA">Lily · Project 3 · AI-Augmented Design</p>`,
+ script:"Hi, I'm Lily. For Project 3, I designed Sidecar: an AI tool that captures my design process while I work, and turns it into a case study backed by real evidence."},
+
+{sec:1, t:"0:15–0:45", label:"The problem", style:bg("#F7F5FB")+"flex-direction:column;gap:64px", html:`
+  <h2 class="h2">Every case study, I rebuilt my process from memory.</h2>
+  <div style="display:flex;gap:40px">
+    <div class="card" style="flex:1"><div class="num">1</div><h3>Lost screenshots</h3><p>Proof of work was buried across Figma, Pinterest and Docs by the time I needed it.</p></div>
+    <div class="card" style="flex:1"><div class="num">2</div><h3>Forgotten fixes</h3><p>Small changes I made in the moment never got logged, so the "why" was gone.</p></div>
+  </div>`,
+ script:"In this class, I was my own user, so my research was looking back at my own work. When I turned Project 1, Fit AI, and Project 2, Pin-up, into case studies, the hardest part wasn't the writing. It was finding the old screenshots I needed as proof of work, and remembering the small fixes I'd made in the moment but never logged. By the time I sat down to write, the evidence was gone."},
+
+{sec:1, t:"0:45–1:05", label:"Need statement", style:bg("#17151F")+"color:#F7F5FB;flex-direction:column;justify-content:center;gap:48px", html:`
+  <p class="kicker" style="color:#B9A6F7">NEED STATEMENT</p>
+  <h2 style="font-size:70px;font-weight:500;line-height:1.25">As a designer who documents work after the fact, I need to capture proof of work and the reasoning behind changes <span style="color:#B9A6F7">in the moment</span>, because by the time I write a case study, the screenshots are buried and the small decisions are forgotten.</h2>`,
+ script:"So my need statement is: as a designer who documents work after the fact, I need to capture proof of work and the reasoning behind changes in the moment, because by the time I write a case study, the screenshots are buried and the small decisions are forgotten. The tool has to live inside my process, not after it."},
+
+{sec:1, t:"1:05–1:25", label:"How it works", style:bg("#F7F5FB")+"flex-direction:column;gap:72px", html:`
+  <h2 class="h2">Capture during the work. Write from evidence after.</h2>
+  <div style="display:flex;gap:24px;align-items:stretch">
+    <div class="card" style="flex:1;background:#EDE7FD;border:none"><p class="kicker" style="font-size:26px;color:#5B34D6">1 · YOU</p><h3>Capture in the sidebar</h3><p>Screenshot, phase, quick note. About 10 seconds, on any site.</p></div>
+    ${ARROW}
+    <div class="card" style="flex:1"><p class="kicker" style="font-size:26px;color:#5B34D6">2 · CLAUDE</p><h3>Files it on a timeline</h3><p>Reads the screenshot and note, adds a type and title.</p></div>
+    ${ARROW}
+    <div class="card" style="flex:1"><p class="kicker" style="font-size:26px;color:#5B34D6">3 · CLAUDE + YOU</p><h3>Drafts with sources</h3><p>Every paragraph links to a capture. Gaps become questions.</p></div>
+  </div>`,
+ script:"Sidecar has two parts. A Chrome sidebar, where I capture while I work: a screenshot, the phase, and a quick note. And a web app, where Claude files each capture on a timeline, and later drafts the case study, with every paragraph linked to the capture it came from."},
+
+{sec:1, t:"1:25–1:55", label:"Demo 1 · video (29 s)", style:bg("#17151F")+"color:#F7F5FB;flex-direction:column;gap:28px;padding:72px 128px", video:"demo1.mp4", poster:"demo1-poster.jpg", html:`
+  <div style="display:flex;align-items:baseline;gap:24px"><p class="kicker" style="color:#B9A6F7">DEMO 1</p><h2 style="font-size:56px">Capture in the sidebar</h2></div>
+  <video class="vid" src="demo1.mp4" poster="demo1-poster.jpg" controls playsinline preload="auto" style="width:1664px;height:860px;object-fit:contain"></video>`,
+ script:"Here I'm in Figma, working on lo-fi wireframes for my recipe app. I open Sidecar, and it slides out right next to my work. I screenshot the tab, tap the Develop phase, and type a quick note: lo-fi wireframes for recipe app. Save capture. The status line says all captures are in Sidecar, so it's already in the web app. No exporting, no uploading."},
+
+{sec:1, t:"1:55–2:50", label:"Demo 2 · video (53 s)", style:bg("#17151F")+"color:#F7F5FB;flex-direction:column;gap:28px;padding:72px 128px", video:"demo2.mp4", poster:"demo2-poster.jpg", html:`
+  <div style="display:flex;align-items:baseline;gap:24px"><p class="kicker" style="color:#B9A6F7">DEMO 2</p><h2 style="font-size:56px">From captures to case study</h2></div>
+  <video class="vid" src="demo2.mp4" poster="demo2-poster.jpg" controls playsinline preload="auto" style="width:1664px;height:860px;object-fit:contain"></video>`,
+ script:"In the web app, every project card shows where it is and the one next step. This project is ready to draft. The timeline shows each capture sorted by phase. Starred cards are key moments, and note-only captures are marked, so I know where I'm missing visuals. When I click draft, Claude writes the case study section by section. Every paragraph has source chips. If I click one, I see the exact screenshot and note it came from. Design decisions show up as a question, the decision, and the screen beside it. And where I didn't capture enough, like testing, it doesn't make anything up. It asks me a question, and my answer becomes a new capture."},
+
+{sec:1, t:"2:50–3:15", label:"Why not a chatbot?", style:bg("#F7F5FB")+"flex-direction:column;gap:56px", html:`
+  <h2 class="h2">Why not just ask a chatbot?</h2>
+  <table style="width:1664px;font-size:32px;border-collapse:collapse">
+    <tr><th style="text-align:left;padding:20px 24px;border-bottom:2px solid #17151F;width:520px"></th><th style="text-align:left;padding:20px 24px;border-bottom:2px solid #17151F;color:#6B6678">Chatbot</th><th style="text-align:left;padding:20px 24px;border-bottom:2px solid #17151F;color:#5B34D6">Sidecar</th></tr>
+    <tr><td style="padding:20px 24px;border-bottom:1px solid #E4DFEE;font-weight:600">Learns about my work</td><td style="padding:20px 24px;border-bottom:1px solid #E4DFEE">After, from memory</td><td style="padding:20px 24px;border-bottom:1px solid #E4DFEE">During, from captures</td></tr>
+    <tr><td style="padding:20px 24px;border-bottom:1px solid #E4DFEE;font-weight:600">Screenshots</td><td style="padding:20px 24px;border-bottom:1px solid #E4DFEE">Re-upload and match by hand</td><td style="padding:20px 24px;border-bottom:1px solid #E4DFEE">Attached to each decision</td></tr>
+    <tr><td style="padding:20px 24px;border-bottom:1px solid #E4DFEE;font-weight:600">Over weeks</td><td style="padding:20px 24px;border-bottom:1px solid #E4DFEE">Starts over every chat</td><td style="padding:20px 24px;border-bottom:1px solid #E4DFEE">Builds up per project</td></tr>
+    <tr><td style="padding:20px 24px;font-weight:600">Missing evidence</td><td style="padding:20px 24px">Fills gaps with guesses</td><td style="padding:20px 24px">Flags gaps and asks</td></tr>
+  </table>`,
+ script:"So why not just paste my notes into a chatbot? Because a chatbot only knows what I remember afterward, and that's exactly the problem. Sidecar learns during the work, keeps each screenshot attached to its decision, builds up over a whole project, and when evidence is missing, it asks instead of guessing."},
+
+{sec:1, t:"3:15–3:35", label:"Take it anywhere", style:bg("#F7F5FB")+"flex-direction:column;gap:64px", html:`
+  <h2 class="h2">Built in Sidecar. Published anywhere.</h2>
+  <div style="display:flex;gap:40px;align-items:center">
+    <div class="card" style="width:620px;background:#EDE7FD;border:none">
+      <p class="kicker" style="font-size:24px;color:#5B34D6">CASE STUDY</p>
+      <div style="height:22px;width:80%;background:#5B34D6;border-radius:6px;opacity:.85"></div>
+      <div style="height:14px;width:95%;background:#C9BBF5;border-radius:6px"></div>
+      <div style="height:14px;width:88%;background:#C9BBF5;border-radius:6px"></div>
+      <div style="height:140px;background:#fff;border-radius:14px;margin-top:8px"></div>
+      <div style="display:flex;gap:12px;margin-top:8px"><span style="background:#5B34D6;color:#fff;border-radius:10px;padding:12px 18px;font-size:24px;font-weight:600">Copy for website</span><span style="background:#fff;border-radius:10px;padding:12px 18px;font-size:24px">Copy as Markdown</span></div>
+    </div>
+    ${ARROW}
+    <div style="flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
+      ${["Framer","Webflow","Squarespace","Notion","Cargo","Google Docs"].map(n=>`<div style="background:#fff;border:1px solid #E4DFEE;border-radius:18px;padding:34px 20px;text-align:center;font-family:'Space Grotesk',Inter,sans-serif;font-size:36px;font-weight:600">${n}</div>`).join("")}
+    </div>
+  </div>
+  <p style="font-size:30px;color:#4A4658">Headings, decisions and captions paste as formatted text. Screenshots drop in beside them.</p>`,
+ script:"And once the case study is built, it doesn't stay in Sidecar. One click copies it as formatted text, with the headings, decisions and captions, so I can paste it straight into Framer, Webflow, Squarespace, Notion, or Google Docs, and drop my screenshots in beside it. Sidecar does the remembering. My portfolio stays mine."},
+
+{sec:1, t:"3:35–3:45", label:"Close", style:bg("#5B34D6")+"color:#F7F5FB;flex-direction:column;justify-content:center;align-items:center;gap:40px", html:`
+  ${LOGO("#F7F5FB",200)}
+  <h1 style="font-size:120px;line-height:1;letter-spacing:-3px">Sidecar</h1>
+  <p style="font-size:48px;color:#E4DCFC">Your process, captured as you go.</p>`,
+ script:"Sidecar rides alongside my process, so when the project ends, the case study is already half written. Your process, captured as you go. Thank you."},
+
+/* ---------------- PROCESS VIDEO ---------------- */
+{sec:2, t:"0:00–0:10", label:"Cover", style:bg("#17151F")+"color:#F7F5FB;flex-direction:column;justify-content:center;gap:40px", html:`
+  <p class="kicker" style="color:#B9A6F7">PROCESS</p>
+  <h1 style="font-size:120px;line-height:1.05;letter-spacing:-3px">How I used AI to design Sidecar</h1>
+  <p style="font-size:40px;color:#C9C3D6">What I tried, where it helped, where it didn't.</p>`,
+ script:"This video is about how I used AI to design Sidecar: what I tried, where it helped, and where it didn't."},
+
+{sec:2, t:"0:10–0:45", label:"What I tried", style:bg("#F7F5FB")+"flex-direction:column;gap:64px", html:`
+  <h2 class="h2">What I tried</h2>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
+    <div class="card" style="padding:40px"><div class="num">1</div><h3 style="font-size:38px">Ideation</h3><p style="font-size:28px">12 tool ideas grounded in Projects 1 and 2.</p></div>
+    <div class="card" style="padding:40px"><div class="num">2</div><h3 style="font-size:38px">Wireframes</h3><p style="font-size:28px">Mockups and clickable wireframes I critiqued.</p></div>
+    <div class="card" style="padding:40px"><div class="num">3</div><h3 style="font-size:38px">Building</h3><p style="font-size:28px">The Chrome extension and web app, built with Claude.</p></div>
+    <div class="card" style="padding:40px;background:#EDE7FD;border:none"><div class="num">4</div><h3 style="font-size:38px">AI inside</h3><p style="font-size:28px">Claude tags captures and drafts the case study.</p></div>
+  </div>`,
+ script:"I used Claude at every stage. First for ideation. I gave it my history from Projects 1 and 2, and it came back with twelve tool ideas, which I narrowed down to a case study builder. Then for wireframes and mockups, which I critiqued screen by screen. Then to actually build the Chrome extension and the web app. And finally, Claude is inside the product itself. It tags every capture and drafts the case study."},
+
+{sec:2, t:"0:45–1:15", label:"Where AI helped", style:bg("#F7F5FB")+"align-items:center", html:`
+  <div style="width:100%;display:grid;grid-template-columns:1fr 760px;gap:64px;align-items:center">
+  <div style="display:flex;flex-direction:column;gap:40px">
+    <h2 class="h2">Where AI helped</h2>
+    <div style="display:flex;flex-direction:column">
+      ${[["Going wide, fast","12 ideas and 4 logo directions to react to in minutes."],["Making it real","Wireframes to a working extension and app in about a day."],["Using my history","Ideas tied to real moments, like my try-on critique."]].map(([a,b],i)=>`<div style="padding:26px 0;border-top:1px solid #E4DFEE${i===2?";border-bottom:1px solid #E4DFEE":""}"><p style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:600;color:#5B34D6">${a}</p><p style="font-size:30px;line-height:1.4;margin-top:6px">${b}</p></div>`).join("")}
+    </div>
+  </div>
+  <figure style="margin:0;display:flex;flex-direction:column;gap:14px"><img src="logos.png" alt="Four Sidecar logo directions generated with AI, option A chosen" style="width:760px;height:475px;object-fit:cover;border-radius:20px;border:1px solid #E4DFEE"><figcaption style="font-size:24px;color:#6B6678">4 logo directions in minutes. I picked A.</figcaption></figure></div>`,
+ script:"Where it helped most was going wide, fast. Instead of a blank page, I could react to twelve ideas, or four logo directions, in minutes. It also made the prototype real. Going from wireframes to a working extension and web app took about a day, which I couldn't have coded alone. And because it knew my earlier projects, its suggestions were tied to real moments, like my professor questioning the try-on feature in Fit AI."},
+
+{sec:2, t:"1:15–2:05", label:"Where it didn't", style:bg("#F7F5FB")+"flex-direction:column;gap:44px", html:`
+  <h2 class="h2">Where it didn't: I had to edit</h2>
+  <table style="width:1664px;font-size:30px;border-collapse:collapse">
+    <tr><th style="text-align:left;padding:16px 24px;border-bottom:2px solid #17151F;color:#6B6678;width:760px">AI proposed</th><th style="text-align:left;padding:16px 24px;border-bottom:2px solid #17151F;color:#5B34D6">I changed it to</th></tr>
+    ${[["An inbox to confirm each capture","No inbox: capturing is already intentional"],["Exporting a file to send captures","Save sends straight to the web app"],["A Capture button in the web app nav","Capturing lives in the sidebar only"],["“What changed, and why?”","“Quick note” plus one-tap phase buttons"],["A screenshot box for New project","A real project setup form"]].map(([a,b],i,arr)=>`<tr><td style="padding:16px 24px;${i<arr.length-1?"border-bottom:1px solid #E4DFEE":""}">${a}</td><td style="padding:16px 24px;${i<arr.length-1?"border-bottom:1px solid #E4DFEE":""}">${b}</td></tr>`).join("")}
+  </table>
+  <p style="font-size:28px;color:#4A4658">Also mine: testing in a real browser, and the taste calls (the name, purple, the logo).</p>`,
+ script:"Where it didn't help: AI kept adding things, and I had to be the editor. It designed an inbox to confirm every capture, but if I took a screenshot, I already meant it, so I cut it. It had me export a file to move captures over, and I pushed for save to send them directly. I removed an extra capture button, rewrote 'what changed, and why' into a quick note with one-tap phase buttons, and turned new project into a real setup form. It also couldn't test in my actual browser, and a few times it said something worked before anyone had tried it, so I learned to test everything myself. And the taste calls, like the name Sidecar, the purple, and the logo, were mine."},
+
+{sec:2, t:"2:05–2:25", label:"Takeaway", style:bg("#5B34D6")+"color:#F7F5FB;flex-direction:column;justify-content:center;gap:48px", html:`
+  <h2 style="font-size:128px;line-height:1.05;letter-spacing:-3px">AI was fast at making.<br>I was the editor.</h2>
+  <p style="font-size:44px;line-height:1.4;color:#E4DCFC;max-width:1400px">Every cut made Sidecar simpler, and every cut came from using it myself.</p>`,
+ script:"So my takeaway is: AI was fast at making things, and my job was to edit. It gave me speed and options, but not judgment. Every cut made Sidecar simpler, and every cut came from actually using it. Which fits, because keeping a record of those decisions is exactly what Sidecar is for. Thank you."},
+];
+
+/* ---------- build ---------- */
+const stage = document.getElementById("stage");
+SLIDES.forEach((s,i) => {
+  const el = document.createElement("section");
+  el.className = "slide"; el.setAttribute("style", s.style); el.setAttribute("aria-label", s.label);
+  el.innerHTML = s.html; stage.appendChild(el); s.el = el;
+});
+const words = (t) => t.trim().split(/\s+/).length;
+const VID = {"demo1.mp4":29,"demo2.mp4":53};
+function secStats(n){
+  const list = SLIDES.filter(s=>s.sec===n);
+  const w = list.reduce((a,s)=>a+words(s.script),0);
+  return {list, w, secs: Math.round(w/150*60)};
+}
+const fmt = (s) => Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+
+let cur = 0;
+function fit(){
+  const w = document.getElementById("wrap");
+  const k = Math.min(w.clientWidth/1920, w.clientHeight/1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${k})`;
+}
+function show(i){
+  cur = Math.max(0, Math.min(SLIDES.length-1, i));
+  SLIDES.forEach((s,j) => {
+    const on = j===cur; s.el.classList.toggle("on", on);
+    const v = s.el.querySelector("video");
+    if (v){ if (on){ v.currentTime = 0; } else v.pause(); }
+  });
+  const s = SLIDES[cur];
+  const inSec = SLIDES.filter(x=>x.sec===s.sec);
+  document.getElementById("count").textContent = (inSec.indexOf(s)+1) + " / " + inSec.length;
+  document.getElementById("secname").textContent = s.sec===1 ? "Project video (3–4 min)" : "Process video (2–3 min)";
+  document.getElementById("dots").innerHTML = SLIDES.map((x,j)=>`<i class="${j===cur?"on":""} ${j>0&&SLIDES[j-1].sec!==x.sec?"sec":""}"></i>`).join("");
+  document.getElementById("notes").innerHTML = `<div class="t">${s.t} · ${s.label.toUpperCase()}</div>${s.script}`;
+  document.getElementById("jump1").classList.toggle("on", s.sec===1);
+  document.getElementById("jump2").classList.toggle("on", s.sec===2);
+  try { history.replaceState(null, "", "#slide-" + (cur+1)); } catch(_) {}
+}
+function toggleNotes(){
+  const n = document.getElementById("notes"); const on = !n.classList.contains("show");
+  n.classList.toggle("show", on); document.getElementById("notesBtn").setAttribute("aria-pressed", String(on));
+  document.getElementById("notesBtn").classList.toggle("on", on); fit();
+}
+function fullscreen(){
+  const d = document.documentElement;
+  try {
+    if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+    else if (d.requestFullscreen) d.requestFullscreen().catch(()=>alertFs());
+    else alertFs();
+  } catch(_) { alertFs(); }
+}
+function alertFs(){
+  const b = document.getElementById("fsBtn"); b.textContent = "Open in its own tab to go fullscreen";
+  setTimeout(()=>{ b.textContent = "Fullscreen (F)"; }, 3500);
+}
+function renderScript(){
+  const part = (n, title, target) => {
+    const st = secStats(n);
+    return `<h2>${title}</h2><div class="meta">Target ${target} · ${st.w} words ≈ ${fmt(st.secs)} at a natural pace (150 words/min)</div>` +
+      st.list.map(s=>`<div class="row"><div class="tm">${s.t}</div><div><div class="lbl">${s.label}${s.video?" · narrate over the video":""}</div><div class="txt">${s.script}</div></div></div>`).join("");
+  };
+  document.getElementById("scriptInner").innerHTML = `<div class="top"><div><h1>Sidecar — video scripts</h1><div class="meta">Read each block while its slide or video is on screen.</div></div>
+    <div style="display:flex;gap:8px"><button class="sbtn" id="printBtn">Print</button><button class="pbtn" id="closeScript">Back to slides</button></div></div>` +
+    part(1, "Video 1 · Project video", "3–4 min") + part(2, "Video 2 · Process video", "2–3 min");
+  document.getElementById("closeScript").onclick = () => document.getElementById("script").classList.remove("show");
+  document.getElementById("printBtn").onclick = () => { try { window.print(); } catch(_){} };
+}
+document.getElementById("prev").onclick = () => show(cur-1);
+document.getElementById("next").onclick = () => show(cur+1);
+document.getElementById("jump1").onclick = () => show(0);
+document.getElementById("jump2").onclick = () => show(SLIDES.findIndex(s=>s.sec===2));
+document.getElementById("notesBtn").onclick = toggleNotes;
+document.getElementById("fsBtn").onclick = fullscreen;
+document.getElementById("scriptBtn").onclick = () => { renderScript(); document.getElementById("script").classList.add("show"); document.getElementById("script").scrollTop = 0; };
+document.addEventListener("keydown", (e) => {
+  if (document.getElementById("script").classList.contains("show")) { if (e.key==="Escape") document.getElementById("script").classList.remove("show"); return; }
+  if (e.target.tagName==="VIDEO" && (e.key===" "||e.key.startsWith("Arrow"))) return;
+  if (["ArrowRight","PageDown"].includes(e.key) || (e.key===" " && !SLIDES[cur].video)) { e.preventDefault(); show(cur+1); }
+  else if (["ArrowLeft","PageUp"].includes(e.key)) { e.preventDefault(); show(cur-1); }
+  else if (e.key===" " && SLIDES[cur].video) { e.preventDefault(); const v = SLIDES[cur].el.querySelector("video"); v.paused ? v.play().catch(()=>{}) : v.pause(); }
+  else if (e.key==="n"||e.key==="N") toggleNotes();
+  else if (e.key==="f"||e.key==="F") fullscreen();
+});
+window.addEventListener("resize", fit);
+const m = (location.hash||"").match(/^#slide-(\d+)$/);
+fit(); show(m ? parseInt(m[1],10)-1 : 0);
+})();
+</script>
+</body>
+</html>

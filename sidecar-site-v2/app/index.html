@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csb-app" content="1">
+<script src="demo-runtime.js"></script>
+<title>Sidecar — Live demo</title>
+<meta name="claude:search" content="Sidecar is a design process memory: captures from a Chrome sidebar land in an inbox, get filed by phase and type, and link decisions to the research and feedback behind them. It shows a project overview with process health checks, a phase timeline, a decision trail and an evidence-backed case study draft. Purple and white workspace with a left project rail, like a lab notebook for designers.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access","shortcuts","menu-bar"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise studio tool. IDEA: a designer's lab notebook where every decision is footnoted.
+   PICTURE: the decision trail (evidence -> decision -> what it led to). COLOUR: white + ink, Sidecar purple accent, phase colours.
+   TYPE: Space Grotesk headings, Inter body. LAYOUT: left project rail, tabs per project, detail drawer on the right. */
+:root{color-scheme:light dark;
+  --ink:light-dark(#18181B,#EDEBF3);--muted:light-dark(#5B5B63,#A9A6B4);--line:light-dark(#E3E1DA,#34313D);
+  --bg:light-dark(#F5F4F0,#121116);--card:light-dark(#FFFFFF,#1B1A21);--soft:light-dark(#FAFAF8,#22212A);--chip:light-dark(#F0EFEB,#2B2934);
+  --accent:light-dark(#5B34D6,#9B82F5);--accent-dark:light-dark(#4423B0,#B8A6FA);--accent-soft:light-dark(#F1ECFE,#2A2340);--on-accent:light-dark(#FFFFFF,#14111F);
+  --warn-bg:light-dark(#FFF7F1,#2A1D15);--warn-line:light-dark(#F3D9C6,#5A3A26);--warn:light-dark(#9A3412,#F2A27A);--ok:light-dark(#0B5F58,#6FD3C6);--ok-bg:light-dark(#DDF3EF,#16302C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:13px}
+.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;height:60px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;border:none;background:none;padding:0}
+.brand .mark{width:28px;height:28px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center}
+.brand span{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:17px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;font-size:14px;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--soft)}
+.btn.primary{border-color:transparent;background:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{background:var(--accent-dark)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:13px;border-radius:8px}
+.link{border:none;background:none;color:var(--accent);font-weight:600;padding:2px 0;font-size:13px}
+.link:hover{color:var(--accent-dark)}
+.icon-btn{border:none;background:none;padding:4px 7px;border-radius:6px;color:var(--muted);font-size:16px;line-height:1;min-width:30px;min-height:30px}
+.icon-btn:hover{background:var(--chip);color:var(--ink)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:13px;z-index:60}
+</style>
+<header class="top">
+  <button class="brand" id="brand" aria-label="Sidecar home">
+    <div class="mark"><svg width="18" height="18" viewBox="0 0 100 100" fill="none" aria-hidden="true"><rect x="8" y="20" width="60" height="60" rx="12" stroke="#fff" stroke-width="11"/><rect x="74" y="32" width="20" height="48" rx="8" fill="#fff"/></svg></div>
+    <span>Sidecar</span>
+  </button>
+  <div class="row">
+    <span id="syncNote" class="small muted"></span>
+    <button class="btn primary" id="topCapture">+ Capture</button>
+  </div>
+</header>
+
+<style>
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:calc(100vh - 60px)}
+.rail{border-right:1px solid var(--line);background:var(--card);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:60px;height:calc(100vh - 60px);overflow:auto}
+.rail .lbl{font-size:12px;font-weight:600;color:var(--muted);padding:6px 10px}
+.rail button.pj{border:none;background:none;text-align:left;border-radius:8px;padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:14px;width:100%}
+.rail button.pj:hover{background:var(--chip)}
+.rail button.pj.on{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+.rail .pj .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{background:var(--accent);color:var(--on-accent);border-radius:999px;font-size:11px;font-weight:600;padding:1px 7px}
+.rail .foot{margin-top:auto;border-top:1px solid var(--line);padding:12px 10px 0;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:8px}
+.kbd{font-family:ui-monospace,Menlo,monospace;background:var(--chip);border-radius:4px;padding:1px 5px;color:var(--ink);font-size:11px}
+main{padding:26px clamp(16px,3vw,36px) 70px;max-width:1360px;width:100%}
+@media (max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.rail{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:none;border-bottom:1px solid var(--line)}.rail .foot,.rail .lbl{display:none}.rail button.pj{width:auto}}
+.banner{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.banner.info{border-color:var(--accent-soft);background:var(--accent-soft)}
+.banner.warn{border-color:var(--warn-line);background:var(--warn-bg)}
+</style>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Projects"></nav>
+  <main id="main" aria-live="polite"></main>
+</div>
+
+<style>
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;border-radius:999px;padding:3px 10px;background:var(--chip);border:none;white-space:nowrap}
+.ph-Discover{background:light-dark(#DDF3EF,#16302C);color:light-dark(#0B5F58,#7ED9CC)}
+.ph-Define{background:light-dark(#FCE7F1,#3A1A2A);color:light-dark(#9D174D,#F4A3C6)}
+.ph-Develop{background:light-dark(#FCEFD9,#3A2A14);color:light-dark(#8A3F06,#F2BC7A)}
+.ph-Deliver{background:light-dark(#E3ECFD,#17223D);color:light-dark(#1E40AF,#9DB8F7)}
+.bar-Discover{background:#2A9D8F}.bar-Define{background:#D6458A}.bar-Develop{background:#D98A1F}.bar-Deliver{background:#3B6FE0}
+.t-Decision{background:var(--accent-soft);color:var(--accent-dark);font-weight:600}
+select.chip{appearance:none;-webkit-appearance:none;font-weight:600;cursor:pointer;padding-right:10px;min-height:26px}
+/* project header + tabs */
+.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.phead h1{font-size:clamp(26px,3vw,34px);line-height:1.1}
+.meta{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px}
+.meta b{color:var(--ink);font-weight:600}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:22px;overflow-x:auto}
+.tabs button{flex:none;border:none;background:none;padding:10px 14px;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+.tabs .n{font-size:11px;background:var(--chip);border-radius:999px;padding:1px 7px;color:var(--muted);font-weight:600}
+.tabs .n.hot{background:var(--accent);color:var(--on-accent)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.panel h2{font-size:18px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:1000px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;flex-direction:column;gap:18px}
+.empty{background:var(--card);border:1.5px dashed var(--line);border-radius:14px;padding:32px;text-align:center}
+.empty p{max-width:540px;margin:8px auto 18px}
+</style>
+
+<style>
+/* overview */
+.next{background:var(--accent-soft);border-radius:14px;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.next .t{font-family:"Space Grotesk",sans-serif;font-size:19px;font-weight:600}
+.next .d{color:var(--muted);font-size:14px;margin-top:2px}
+.cov{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cov .c{border:1px solid var(--line);border-radius:12px;padding:12px}
+.cov .num{font-family:"Space Grotesk",sans-serif;font-size:28px;font-weight:600;line-height:1}
+.cov .bar{height:6px;border-radius:3px;background:var(--chip);margin-top:10px;overflow:hidden}
+.cov .bar i{display:block;height:100%}
+@media (max-width:600px){.cov{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.meter{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.meter .big{font-family:"Space Grotesk",sans-serif;font-size:36px;font-weight:600;line-height:1}
+.track{height:8px;border-radius:4px;background:var(--chip);overflow:hidden;margin-bottom:14px}
+.track i{display:block;height:100%;background:var(--accent)}
+.issue{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.issue .ic{min-width:26px;height:26px;border-radius:999px;padding:0 6px;background:var(--accent-soft);color:var(--accent-dark);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.issue b{display:block;font-size:14px}
+.issue .d{font-size:13px;color:var(--muted)}
+.okline{border:1px solid var(--line);background:var(--ok-bg);color:var(--ok);border-radius:10px;padding:10px 12px;font-weight:600;font-size:13px}
+.mini{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);width:100%;text-align:left}
+.mini:hover{border-color:var(--accent)}
+.mini .th{width:52px;height:38px;border-radius:6px;background:var(--chip);flex-shrink:0;object-fit:cover;object-position:top;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)}
+.mini .tx{flex:1;min-width:0}
+.mini .tt{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list{display:flex;flex-direction:column;gap:8px}
+</style>
+
+<style>
+/* getting started */
+.setup{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:0;background:var(--card);border:1.5px solid var(--accent);border-radius:16px;overflow:hidden}
+@media (max-width:860px){.setup{grid-template-columns:minmax(0,1fr)}}
+.setup .steps{background:var(--accent-soft);padding:20px;display:flex;flex-direction:column;gap:4px}
+.setup .steps h2{font-size:20px;margin-bottom:2px}
+.setup .prog{height:6px;border-radius:3px;background:var(--card);overflow:hidden;margin:8px 0 12px}
+.setup .prog i{display:block;height:100%;background:var(--accent)}
+.stp{display:flex;gap:10px;align-items:center;border:none;background:none;text-align:left;padding:8px;border-radius:8px;font-size:14px;width:100%}
+.stp:hover{background:var(--card)}
+.stp.on{background:var(--card);font-weight:600}
+.stp .dot{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;color:var(--accent)}
+.stp.done .dot{background:var(--accent);color:var(--on-accent)}
+.stp.done .lb{color:var(--muted);text-decoration:line-through}
+.setup .detail{padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+.setup .detail h3{font-size:20px}
+.setup .detail p{margin:0;max-width:62ch}
+.setup ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.code{font-family:ui-monospace,Menlo,monospace;background:var(--chip);border-radius:5px;padding:1px 6px;font-size:13px}
+.live{display:flex;align-items:center;gap:10px;border:1.5px dashed var(--line);border-radius:12px;padding:14px;color:var(--muted)}
+.pulse{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:pulse 1.4s infinite;flex-shrink:0}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(91,52,214,.5)}70%{box-shadow:0 0 0 10px rgba(91,52,214,0)}100%{box-shadow:0 0 0 0 rgba(91,52,214,0)}}
+.done-line{display:flex;align-items:center;gap:10px;background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:12px 14px;font-weight:600}
+.phasepick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media (max-width:520px){.phasepick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.phasepick button{border:1.5px solid transparent;border-radius:10px;padding:10px 6px;font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:2px;align-items:center}
+.phasepick button span{font-weight:400;font-size:11px;opacity:.85}
+.phasepick button[aria-pressed=true]{border-color:currentColor}
+details.more summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)}
+details.more[open] summary{margin-bottom:10px}
+
+/* timeline + cards */
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;min-height:34px}
+.filters button.on{border-color:var(--ink);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}
+@media (max-width:1100px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}}
+.colhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ccard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;margin-bottom:10px;text-align:left;width:100%}
+.ccard:hover{border-color:var(--accent)}
+.ccard.star{box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent)}
+.ccard img{width:100%;height:110px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--line);display:block}
+.ccard .title{font-weight:600;font-size:13px}
+.ccard .note{font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.ccard .why{font-size:12px;border-left:2px solid var(--accent);padding-left:7px;color:var(--muted)}
+.ccard .ft{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);gap:6px}
+.ccard .warnTag{font-size:11px;color:var(--warn);font-weight:600}
+.gapcard{border:1.5px dashed var(--line);border-radius:12px;padding:14px;font-size:12px;color:var(--muted)}
+.gapcard b{color:var(--ink);font-size:13px;display:block;margin-bottom:4px}
+</style>
+
+<style>
+/* inbox */
+.ibox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;margin-bottom:12px}
+@media (max-width:700px){.ibox{grid-template-columns:minmax(0,1fr)}}
+.ibox img{width:100%;max-height:150px;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--line);cursor:zoom-in}
+.ibox .noimg{height:100%;min-height:90px;border-radius:8px;background:var(--soft);border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
+.ibox .body{display:flex;flex-direction:column;gap:9px}
+.ibox .note{font-size:14px;white-space:pre-wrap;word-break:break-word}
+.sug{background:var(--accent-soft);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.sug label{display:flex;gap:8px;align-items:center}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-weight:600;font-size:13px}
+.inp{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--card);font-size:15px;width:100%}
+textarea.inp{min-height:80px;resize:vertical;font-size:15px}
+.whyIn{border-color:var(--accent)}
+</style>
+
+<style>
+/* decisions */
+.drow{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1.3fr) 28px minmax(0,1fr);gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.drow .arrow{color:var(--muted);text-align:center;font-size:18px}
+.drow .side{display:flex;flex-direction:column;gap:6px}
+.drow .side .h{font-size:11px;font-weight:600;color:var(--muted)}
+.dcore{border:2px solid var(--accent);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--card);text-align:left}
+.dcore .tt{font-family:"Space Grotesk",sans-serif;font-size:16px;font-weight:600}
+.dcore .why{font-size:13px}
+.dcore .why.none{color:var(--warn);font-weight:600}
+.dempty{border:1.5px dashed var(--warn-line);border-radius:10px;padding:10px;font-size:12px;color:var(--warn);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.dnone{border:1.5px dashed var(--line);border-radius:10px;padding:10px;font-size:12px;color:var(--muted)}
+@media (max-width:900px){.drow{grid-template-columns:minmax(0,1fr)}.drow .arrow{transform:rotate(90deg)}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:14px}
+</style>
+
+<style>
+/* case study builder */
+.builder{display:grid;grid-template-columns:190px minmax(0,1fr) 290px;gap:22px;align-items:start}
+@media (max-width:1150px){.builder{grid-template-columns:minmax(0,1fr)}.builder nav,.builder aside{position:static!important}}
+.builder nav,.builder aside{position:sticky;top:80px}
+.secnav a{display:flex;justify-content:space-between;gap:6px;text-decoration:none;color:var(--ink);padding:8px;border-radius:8px;font-size:14px}
+.secnav a:hover{background:var(--chip)}
+.st{font-size:11px}.st-ok{color:var(--ok)}.st-thin{color:var(--warn)}
+.seg{display:flex;background:var(--chip);border-radius:10px;padding:4px}
+.seg button{border:none;background:transparent;border-radius:7px;padding:6px 12px;font-size:13px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:600}
+.section{margin-bottom:28px;scroll-margin-top:80px}
+.section>h2{font-size:24px;margin-bottom:12px}
+.block{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;gap:20px;margin-bottom:12px}
+.block .txt{flex:1;display:flex;flex-direction:column;gap:10px}
+.block h3{font-size:18px}
+.block p{margin:0;font-size:16px;line-height:1.6}
+.block img{width:260px;max-height:210px;object-fit:cover;object-position:top;border-radius:10px;border:1px solid var(--line);cursor:zoom-in;flex-shrink:0}
+@media (max-width:700px){.block{flex-direction:column}.block img{width:100%}}
+.block.unsourced{border-color:var(--warn-line)}
+.srcs{display:flex;gap:6px;flex-wrap:wrap}
+.src{border:1px solid var(--accent-soft);background:var(--accent-soft);color:var(--accent-dark);font-size:12px;border-radius:999px;padding:3px 10px}
+.thin{border:1.5px dashed var(--line);background:var(--soft);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.gap{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.gap b{font-size:13px}.gap .d{font-size:12px;color:var(--muted)}
+.progress{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.progress .pi{display:flex;align-items:center;gap:10px;color:var(--muted)}.progress .pi.done{color:var(--ink)}
+.progress .pi b{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:var(--chip)}
+.progress .pi.done b{background:var(--accent);color:var(--on-accent)}
+</style>
+
+<style>
+/* drawer + modals */
+.scrim{position:fixed;inset:0;background:rgba(18,17,22,.45);z-index:20}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--card);border-left:1px solid var(--line);z-index:21;overflow:auto;padding:20px 22px 40px;display:flex;flex-direction:column;gap:16px}
+.drawer img.full{width:100%;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
+.drawer .sec{display:flex;flex-direction:column;gap:8px}
+.drawer .sec>.h{font-size:12px;font-weight:600;color:var(--muted)}
+.picker{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto;background:var(--soft)}
+.modalwrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:22;padding:20px;pointer-events:none}
+.modal{pointer-events:auto;background:var(--card);border-radius:16px;width:min(640px,100%);max-height:calc(100vh - 40px);overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;border:1px solid var(--line)}
+.drop{border:2px dashed var(--line);border-radius:12px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:14px;background:var(--soft)}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop img{max-width:100%;max-height:240px;border-radius:8px}
+.typechips{display:flex;gap:6px;flex-wrap:wrap}
+.typechips button{border:1.5px solid transparent;background:var(--chip);border-radius:999px;padding:6px 11px;font-size:13px}
+.typechips button[aria-pressed=true]{border-color:var(--ink);font-weight:600}
+.pill{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:7px 13px;font-size:13px;min-height:38px;display:inline-flex;align-items:center;gap:6px}
+.pill[aria-pressed=true]{background:#FFF1F0;border-color:#E5A8A0;color:#9A1B10}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:50;padding:30px;cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:100%;border-radius:8px}
+.pop{position:fixed;z-index:40;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:12px;width:300px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.pop img{width:100%;border-radius:8px;border:1px solid var(--line)}
+</style>
+<div id="layer"></div>
+
+<script>
+{
+"use strict";
+const PHASES = ["Discover","Define","Develop","Deliver"];
+const TYPES = ["Decision","Insight","Feedback","Iteration","Fix","Artifact","Note"];
+const TYPE_LABEL = {Insight:"Research"};
+const tlabel = (t) => TYPE_LABEL[t] || t || "";
+const SECTIONS = ["Overview","Problem","Research","Solution","Design decisions","Testing","Reflection"];
+const SECTION_PHASE = {Overview:"Define",Problem:"Discover",Research:"Discover",Solution:"Develop","Design decisions":"Develop",Testing:"Deliver",Reflection:"Deliver"};
+const REASON_RE = /\b(because|since|so that|so we|so i|after|based on|due to|testers?|users?|feedback|crit|research|interviews?)\b/i;
+
+const S = {
+  db:null, assets:null, sample:null, dictation:null, imgOK:false,
+  projects:new Map(), captures:new Map(), drafts:new Map(),
+  loaded:{projects:false,captures:false,drafts:false}, storageNote:"",
+  view:{projectId:null, tab:"overview", format:null}, filter:"all",
+  banner:null, busy:null, gen:null, drawer:null, picker:false, pickQ:"", confirmDel:false,
+};
+
+/* ---------- utils ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const imgUrl = (assetId) => (window.__sidecarBlobUrl && window.__sidecarBlobUrl(assetId)) || "/_blob/" + encodeURIComponent(assetId);
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./,""); } catch(_) { return ""; } };
+const safeUrl = (u) => /^https:\/\//i.test(String(u||"")) ? String(u) : "";
+const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString(undefined,{month:"short",day:"numeric"}); } catch(_) { return ""; } };
+function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2800); }
+function dataUrlToBlob(dataUrl){
+  const [head, b64] = dataUrl.split(",");
+  const mime = (head.match(/data:([^;]+)/)||[])[1] || "image/jpeg";
+  const bin = atob(b64); const arr = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  return new Blob([arr], {type:mime});
+}
+const projCaptures = (pid) => [...S.captures.values()].filter(c => c.projectId === pid).sort((a,b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+const capName = (c) => c.title || (c.note||c.why||"").slice(0,60) || (c.url ? host(c.url) : "Screenshot");
+const linksOf = (c) => (Array.isArray(c.links)?c.links:[]).filter(id => S.captures.has(id) && id !== c.id);
+const ledTo = (c) => [...S.captures.values()].filter(x => x.projectId===c.projectId && Array.isArray(x.links) && x.links.includes(c.id));
+const hasReason = (c) => !!String(c.why||"").trim() || c.reasonStated===true || (c.reasonStated==null && REASON_RE.test(c.note||""));
+const isInbox = (c) => c.reviewed === false;
+const needsWhy = (c) => c.type==="Decision" && !c.noWhyNeeded && !hasReason(c);
+const needsLink = (c) => c.type==="Decision" && !c.noWhyNeeded && !linksOf(c).length;
+
+/* ---------- storage layer (db, or memory fallback) ---------- */
+const mapOf = (coll) => coll==="projects"?S.projects:coll==="captures"?S.captures:S.drafts;
+async function put(coll, id, data){
+  mapOf(coll).set(id, {...data, id});
+  render();
+  if (S.db) { try { await S.db.collection(coll).doc(id).set(data); } catch(e){ handleDbErr(e); } }
+}
+async function patch(coll, id, data){
+  const map = mapOf(coll); const cur = map.get(id); if (!cur) return;
+  map.set(id, {...cur, ...data});
+  render();
+  if (S.db) { try { await S.db.collection(coll).doc(id).update(data); } catch(e){ handleDbErr(e); } }
+}
+async function remove(coll, id){
+  mapOf(coll).delete(id); render();
+  if (S.db) { try { await S.db.collection(coll).doc(id).delete(); } catch(e){ handleDbErr(e); } }
+}
+function handleDbErr(e){
+  const code = e && e.code;
+  if (code==="quota_exceeded") toast("Storage is full. Delete some captures and try again.");
+  else if (code==="invalid_argument") toast("You can view this page but not change it.");
+  else toast("Couldn't save that change. Try again.");
+}
+function subscribe(){
+  const timer = setTimeout(() => { if (!S.loaded.captures){ S.storageNote="Still connecting to storage… your captures may not be showing yet."; render(); } }, 10000);
+  const sub = (coll, map, key) => S.db.collection(coll).onSnapshot(snap => {
+    map.clear();
+    for (const d of snap.docs) map.set(d.id, {...d.data(), id:d.id});
+    if (!snap.metadata.fromCache){ S.loaded[key]=true; if (key==="captures"){ clearTimeout(timer); S.storageNote=""; if (!appReady) announceReady(); } }
+    render();
+  }, () => { S.loaded[key]=true; clearTimeout(timer); S.storageNote="Storage stopped responding. Reload the page to reconnect."; render(); });
+  sub("projects", S.projects, "projects");
+  sub("captures", S.captures, "captures");
+  sub("drafts", S.drafts, "drafts");
+}
+
+/* ---------- Claude: filing + link suggestions ---------- */
+async function getBlob(cap){
+  if (!cap.assetId) return null;
+  try { const r = await fetch(imgUrl(cap.assetId)); if (!r.ok) return null; return await r.blob(); } catch(_) { return null; }
+}
+async function tagCapture(capId, blobHint){
+  const cap = S.captures.get(capId); if (!cap) return;
+  if (!S.sample){ await patch("captures", capId, {tagStatus:"failed"}); return; }
+  await patch("captures", capId, {tagStatus:"tagging"});
+  const proj = S.projects.get(cap.projectId);
+  const blob = blobHint || (S.imgOK ? await getBlob(cap) : null);
+  const earlier = projCaptures(cap.projectId).filter(c => c.id!==cap.id && String(c.createdAt) <= String(cap.createdAt)).slice(-25)
+    .map(c => JSON.stringify({id:c.id, type:c.type||"", phase:c.phase||"", title:c.title||"", note:String(c.note||"").slice(0,160)})).join("\n");
+  const prompt =
+`You are filing one capture for a student designer's process memory. A capture is a quick note (and maybe a screenshot) saved in the moment while designing.
+
+Project: ${proj ? proj.name : "Untitled"}
+Note written in the moment: "${cap.note || "(no note)"}"
+${cap.why ? `Reason they gave: "${cap.why}"\n` : ""}Page they were on: ${cap.title || "(unknown)"} ${cap.url ? "(" + host(cap.url) + ")" : ""}
+${blob ? "The attached image is a screenshot of what they were looking at." : "There is no screenshot."}
+${proj && proj.currentPhase && !cap.phaseByYou && cap.source!=="import" ? "The designer says the project is currently in the " + proj.currentPhase + " phase; use that unless the capture clearly belongs elsewhere.\n" : ""}${proj && proj.brief ? "Project brief: " + proj.brief + "\n" : ""}${cap.phaseByYou ? "They already filed this under the " + cap.phase + " phase. Keep that phase.\n" : ""}${cap.typeByYou ? "They already marked this as a " + cap.type + ". Keep that type.\n" : ""}
+Earlier captures in this project (one JSON per line):
+${earlier || "(none)"}
+
+Phases (Double Diamond): Discover = research, user or market insights, exploring the problem. Define = need statements, personas, requirements, framing. Develop = ideation, concepts, sketches, iterations, critique and feedback on concepts. Deliver = prototyping, testing, final polish, outcomes.
+Types: Decision, Insight (research finding), Feedback, Iteration, Fix, Artifact, Note.
+
+Reply with only JSON:
+{"phase":"Discover|Define|Develop|Deliver","type":"one of the types","title":"3 to 8 word title in the designer's voice","visual":"one plain sentence describing the screenshot, or empty string","links":["ids of up to 3 earlier captures this one directly builds on or responds to, only when the connection is clear"],"reasonStated":true}
+"reasonStated" is true only if the note or reason explains WHY (evidence, feedback, a constraint), otherwise false.
+Use only what the note and image show. Do not invent details.`;
+  try {
+    const opts = {modelTier:"quick"};
+    if (blob) opts.images = [blob];
+    const r = await S.sample.json(prompt, opts) || {};
+    const phase = cap.phaseByYou && PHASES.includes(cap.phase) ? cap.phase : (PHASES.includes(r.phase) ? r.phase : "Develop");
+    const type = cap.typeByYou && TYPES.includes(cap.type) ? cap.type : (TYPES.includes(r.type) ? r.type : "Note");
+    const have = new Set(linksOf(cap));
+    const sugg = (Array.isArray(r.links)?r.links:[]).map(String).filter(id => S.captures.has(id) && id!==capId && !have.has(id)).slice(0,3);
+    await patch("captures", capId, {phase, type, title:String(r.title||"").slice(0,80), visual:String(r.visual||"").slice(0,300),
+      suggestedLinks:sugg, reasonStated: typeof r.reasonStated==="boolean" ? r.reasonStated : null, tagStatus:"done"});
+  } catch(e){
+    await patch("captures", capId, {tagStatus:"failed"});
+    if (e && e.code==="not_granted"){ S.sample=null; toast("Claude isn't allowed on this page, so captures won't be filed automatically."); }
+    else if (e && e.code==="rate_limited") toast("Claude is busy. Use “File with Claude” in a minute.");
+  }
+}
+async function tagMany(ids, blobs){
+  S.busy = {label:"Filing with Claude", done:0, total:ids.length}; render();
+  for (const id of ids){ await tagCapture(id, blobs && blobs.get(id)); S.busy.done++; render(); }
+  S.busy = null; render();
+}
+
+/* ---------- projects ---------- */
+async function ensureProject(name){
+  const clean = String(name||"").trim() || "My project";
+  for (const p of S.projects.values()) if (p.name.toLowerCase()===clean.toLowerCase()) return p.id;
+  const id = rid("p");
+  await put("projects", id, {name:clean, createdAt:new Date().toISOString()});
+  return id;
+}
+
+/* ---------- captures arriving from the sidebar extension ---------- */
+const inbox = {queue:[], running:false};
+function receiveCaptures(list){ inbox.queue.push(...list); if (!inbox.running) drainInbox(); }
+async function drainInbox(){
+  inbox.running = true;
+  const newIds = []; const blobs = new Map(); let noImg = 0; let firstPid = null;
+  while (inbox.queue.length){
+    const c = inbox.queue.shift();
+    const id = String(c.id||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,60) || rid("cap");
+    try {
+      if (!S.captures.has(id)){
+        const projectId = await ensureProject(c.project);
+        firstPid = firstPid || projectId;
+        let assetId = null;
+        if (c.imageDataUrl){
+          if (S.assets){ try { const blob = dataUrlToBlob(c.imageDataUrl); const up = await S.assets.upload(blob); assetId = up.id; blobs.set(id, blob); } catch(_) { noImg++; } }
+          else noImg++;
+        }
+        await put("captures", id, {projectId, note:String(c.note||"").slice(0,4000), why:String(c.why||"").slice(0,1000), assetId,
+          url:String(c.url||""), title:String(c.title||"").slice(0,200), starred:!!c.starred, createdAt:c.createdAt||new Date().toISOString(),
+          source:c.quick?"quick":"sidebar", tagStatus:"pending", reviewed:false, links:[], suggestedLinks:[],
+          ...(PHASES.includes(c.phase) ? {phase:c.phase, phaseByYou:true} : {}),
+          ...(TYPES.includes(c.type) ? {type:c.type, typeByYou:true} : {})});
+        newIds.push(id);
+      }
+      window.postMessage({csb:"app", type:"ack", ids:[String(c.id)]}, "*");
+    } catch(_) { /* not acknowledged: the sidebar keeps it and retries later */ }
+  }
+  inbox.running = false;
+  if (!newIds.length) return;
+  const n = newIds.length;
+  let msg = n + " new capture" + (n===1?"":"s") + " from the sidebar";
+  if (noImg) msg += " (" + noImg + " screenshot" + (noImg===1?"":"s") + " couldn't be stored)";
+  S.banner = {kind:"info", text: msg + ". Claude is filing " + (n===1?"it":"them") + "…", pid:firstPid};
+  render();
+  await tagMany(newIds, blobs);
+  S.banner = {kind:"info", text: msg + (n===1?" is":" are") + " waiting in the Inbox for a quick review.", pid:firstPid, action:"Review now"};
+  render();
+}
+let appReady = false;
+function announceReady(){ appReady = true; window.postMessage({csb:"app", type:"ready"}, "*"); sendProjectNames(); }
+let lastNames = "";
+function sendProjectNames(){
+  if (!appReady) return;
+  const names = [...S.projects.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).map(p=>p.name);
+  const key = JSON.stringify(names); if (key===lastNames) return; lastNames = key;
+  window.postMessage({csb:"app", type:"projects", names}, "*");
+}
+window.addEventListener("message", (e) => {
+  if (e.source !== window || !e.data || e.data.csb !== "ext") return;
+  if (!S.extSeen){ S.extSeen = true; render(); }
+  if (e.data.type === "hello" && appReady) announceReady();
+  if (e.data.type === "captures" && Array.isArray(e.data.captures) && appReady) receiveCaptures(e.data.captures.slice(0,20));
+});
+
+/* ---------- example data ---------- */
+async function loadExample(){
+  const pid = await ensureProject("Fit AI (Depop) — example");
+  await patch("projects", pid, {setupDone:true, description:"A fit-confidence feature concept for secondhand fashion on Depop", role:"Product designer", timeline:"Sep 2026", scope:"Research, UX, prototyping"});
+  const base = Date.parse("2026-09-02T15:00:00Z");
+  // [phase, type, title, note, why, links(by index), starred, inbox]
+  const items = [
+    ["Discover","Insight","Vintage size tags can't be trusted","Buyers can't trust vintage size tags, and sellers rarely answer sizing questions.","",[],false,false],
+    ["Discover","Insight","No returns raises the stakes","Most listings have no returns, so every purchase feels like a guess.","",[],false,false],
+    ["Discover","Insight","Fit drives returns","Desk research: 64% of online clothing returns are because of poor fit.","",[],false,false],
+    ["Define","Decision","Need statement v2","Need statement: secondhand buyers need a reliable way to know how a garment will fit before buying.","Every insight pointed at fit uncertainty, not price or discovery.",[0,1,2],true,false],
+    ["Define","Artifact","Two personas: Vera and Casey","Personas: Vintage Vera (hunts one-off pieces) and Casual Casey (wants a fast yes or no).","",[3],false,false],
+    ["Develop","Iteration","Four-feature concept","Concept has four parts: private body avatar, fit badges, virtual try-on, plain-language fit breakdown.","",[3,4],false,false],
+    ["Develop","Feedback","Crit: is try-on necessary?","Professor asked whether try-on is really necessary, and how it would actually work.","",[5],true,false],
+    ["Develop","Decision","Cut try-on from the prototype","Cutting try-on. Focusing on the avatar scanner and the fit breakdown.","Crit pushback, and try-on doesn't answer the core question: will this fit me?",[6,5],true,false],
+    ["Develop","Decision","Fit badges on listing cards","Adding a small fit badge to every listing card.","",[],false,false],
+    ["Develop","Fix","Plain-language fit copy","Rewrote measurements as plain language, like “roomy in the shoulders”.","",[5],false,false],
+    ["Deliver","Iteration","Scanner flow prototyped","Scanner flow working end to end in the prototype.","",[7],false,false],
+    ["Deliver","Feedback","Tester confused by “relaxed fit”","Tester asked what “relaxed fit” means compared to their usual size.","",[],false,true],
+    ["Deliver","Decision","Show a confidence level on the fit breakdown","Adding high / medium / low confidence to each fit estimate.","",[],false,true],
+  ];
+  const ids = items.map(() => rid("ex"));
+  for (let i=0;i<items.length;i++){
+    const [phase,type,title,note,why,links,starred,inboxed] = items[i];
+    const sugg = inboxed ? (i===12 ? [ids[11], ids[9]] : [ids[9]]) : [];
+    await put("captures", ids[i], {projectId:pid, note, why, assetId:null, url:"", title, starred, createdAt:new Date(base + i*86400000*2).toISOString(),
+      source:"example", tagStatus:"done", phase, type, visual:"", links:links.map(j=>ids[j]), suggestedLinks:sugg, reviewed:!inboxed, reasonStated:null});
+  }
+  go(pid, "overview");
+}
+
+/* ---------- navigation ---------- */
+function go(projectId, tab){
+  S.view = {projectId: projectId || null, tab: tab || "overview", format:null};
+  S.drawer = null; S.picker = false; S.confirmDel = false;
+  if (projectId) { try { localStorage.setItem("sidecar.last", JSON.stringify({projectId, tab:S.view.tab})); } catch(_){} }
+  window.scrollTo(0,0);
+  render();
+}
+
+/* ---------- analysis ---------- */
+function stats(pid){
+  const caps = projCaptures(pid);
+  const counts = Object.fromEntries(PHASES.map(p=>[p,0]));
+  let visuals=0;
+  for (const c of caps){ if (c.phase && counts[c.phase]!=null) counts[c.phase]++; if (c.assetId) visuals++; }
+  const decisions = caps.filter(c=>c.type==="Decision");
+  const backed = decisions.filter(c=>linksOf(c).length);
+  const noWhy = decisions.filter(needsWhy);
+  const noEvidence = decisions.filter(needsLink);
+  const inboxed = caps.filter(isInbox);
+  const empty = PHASES.filter(p=>counts[p]===0);
+  const keyNoVisual = caps.filter(c=>c.starred && !c.assetId && c.source!=="brief");
+  return {caps, counts, visuals, decisions, backed, noWhy, noEvidence, inboxed, empty, keyNoVisual};
+}
+function issues(pid){
+  const st = stats(pid); const out = [];
+  const proj = S.projects.get(pid) || {}; const dis = proj.dismissed || {};
+  const add = (kind, n, t, d, btn, act, extra={}) => { if (n && !(dis[kind] >= n)) out.push({kind, n, t, d, btn, act, ...extra}); };
+  add("inbox", st.inboxed.length, `${st.inboxed.length} new capture${st.inboxed.length===1?"":"s"} to review`, "Confirm how Claude filed them. Takes about a minute.", "Review", "tab", {tab:"inbox", fixed:true});
+  add("why", st.noWhy.length, `${st.noWhy.length} decision${st.noWhy.length===1?" doesn't":"s don't"} have a reason yet`, "Add one while you remember, or mark it as not needed.", "Look", "tab", {tab:"decisions"});
+  const linkOnly = st.noEvidence.filter(c=>!st.noWhy.includes(c)).length;
+  add("evidence", linkOnly, `${linkOnly} decision${linkOnly===1?" has":"s have"} nothing linked`, "Link the research or feedback that led to it, if there was any.", "Look", "tab", {tab:"decisions"});
+  return out;
+}
+function nextStep(pid){
+  const st = stats(pid); const d = S.drafts.get(pid);
+  if (!st.caps.filter(c=>c.source!=="brief").length) return {t:"Start capturing", d:"Open the Sidecar sidebar on any site, pick this project, and save your first capture. Or add one here.", btn:"+ Capture", act:"capture"};
+  if (st.inboxed.length) return {t:`Review ${st.inboxed.length} new capture${st.inboxed.length===1?"":"s"}`, d:"Takes about a minute: confirm the filing, accept links, add any missing why.", btn:"Open Inbox", act:"tab", tab:"inbox"};
+  if (st.noWhy.length || st.noEvidence.length) return {t:"A few decisions could use context", d:`Adding a quick why now saves you rebuilding it from memory later.`, btn:"See decisions", act:"tab", tab:"decisions"};
+  if (st.caps.length<4 || st.empty.length>=2) return {t:"Keep capturing", d: st.empty.length ? `Nothing in ${st.empty.join(", ")} yet.` : "Add a few more captures before drafting.", btn:"Open timeline", act:"tab", tab:"timeline"};
+  if (!d) return {t:"Draft your case study", d:`${st.caps.length} captures, ${st.decisions.length} decisions, all backed. Claude can write a first draft now.`, btn:"Draft case study", act:"tab", tab:"case"};
+  const newSince = st.caps.filter(c => String(c.createdAt) > String(d.generatedAt) && c.source!=="gap-answer").length;
+  if (newSince) return {t:`${newSince} new capture${newSince===1?"":"s"} since your last draft`, d:"Regenerate to fold them into the story.", btn:"Update draft", act:"tab", tab:"case"};
+  return {t:"Your record is in good shape", d:"The case study draft is up to date.", btn:"Open case study", act:"tab", tab:"case"};
+}
+
+/* ---------- render ---------- */
+function render(){
+  sendProjectNames();
+  if (D.ready) updateTray();
+  renderRail();
+  const keepScroll = window.scrollY;
+  let html = "";
+  if (window.__SIDECAR_DEMO) html += `<div class="banner info"><span><b>Demo mode.</b> Everything you do is saved in this browser only, and Claude's filing and drafting are simulated with simple rules. The full version runs on Claude.</span><button class="link" data-act="resetDemo">Reset demo</button></div>`;
+  if (S.storageNote) html += `<div class="banner warn"><span>${esc(S.storageNote)}</span></div>`;
+  if (S.banner) html += `<div class="banner ${S.banner.kind}"><span>${esc(S.banner.text)}</span><div class="row">${S.banner.action?`<button class="btn sm primary" data-act="bannerGo">${esc(S.banner.action)}</button>`:""}<button class="link" data-act="dismiss">Dismiss</button></div></div>`;
+  if (S.busy) html += `<div class="banner info"><span><b>${esc(S.busy.label)}…</b> ${S.busy.done} of ${S.busy.total}</span></div>`;
+  const p = S.projects.get(S.view.projectId);
+  html += p ? viewProject(p) : viewHome();
+  // keep anything typed into fields across re-renders (data can arrive mid-typing)
+  const keepVals = [...document.querySelectorAll("#main input[id]:not([type=file]), #main textarea[id]")].map(el=>({id:el.id, v:el.value, c:el.checked, t:el.type}));
+  const keepSugg = [...document.querySelectorAll("#main [data-sugg]")].map(el=>({k:el.closest("[data-ibox]").dataset.ibox+"|"+el.dataset.sugg, c:el.checked}));
+  const act = document.activeElement && document.activeElement.id; const sel = act && document.activeElement.selectionStart;
+  $("#main").innerHTML = html;
+  for (const k of keepVals){ const el = document.getElementById(k.id); if (!el) continue; if (k.t==="checkbox") el.checked = k.c; else if (!el.value) el.value = k.v; }
+  for (const k of keepSugg){ const [b,id] = k.k.split("|"); const el = document.querySelector(`[data-ibox="${CSS.escape(b)}"] [data-sugg="${CSS.escape(id)}"]`); if (el) el.checked = k.c; }
+  if (act){ const el = document.getElementById(act); if (el && el.closest("#main")){ el.focus(); try { if (sel!=null) el.setSelectionRange(sel, sel); } catch(_){} } }
+  renderLayer();
+  window.scrollTo(0, keepScroll);
+  if (S.view.tab==="case" && S.gen){ const el=$(".progress"); if (el) el.innerHTML = progressHtml(S.gen.text); }
+}
+function renderRail(){
+  const projects = [...S.projects.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  let h = `<div class="lbl">Projects</div>`;
+  for (const p of projects){
+    const n = projCaptures(p.id).filter(isInbox).length;
+    h += `<button class="pj ${p.id===S.view.projectId?"on":""}" data-act="go" data-pid="${esc(p.id)}"><span class="nm">${esc(p.name)}</span>${n?`<span class="badge" title="${n} in Inbox">${n}</span>`:""}</button>`;
+  }
+  h += `<button class="pj" data-act="newProject"><span class="nm muted">+ New project</span></button>`;
+  h += `<div class="foot"><b style="color:var(--ink)">Capture while you work</b>
+    ${D.ready?"":`<span>Chrome sidebar: <span class="kbd">⌥⇧C</span><br>Quick screenshot: <span class="kbd">⌥⇧S</span></span>`}
+    ${S.extSeen?`<span style="color:var(--ok)">● Chrome sidebar connected</span>`:""}${desktopRail()}</div>`;
+  $("#rail").innerHTML = h;
+}
+
+/* ---------- home ---------- */
+function viewHome(){
+  const projects = [...S.projects.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  if (!projects.length && (S.loaded.projects || !S.db)){
+    return `<div class="empty"><h1 style="font-size:30px">Your design process, remembered.</h1>
+      <p class="muted">Sidecar captures screenshots and the reasons behind your decisions while you work. Claude files each one, links decisions to the research and feedback behind them, and flags gaps while you can still fix them. When you're done, your case study is already half written.</p>
+      <div class="row" style="justify-content:center;flex-wrap:wrap">
+        <button class="btn primary" data-act="newProject">+ New project</button>
+        <button class="btn" data-act="example">Explore the Fit AI example</button>
+      </div></div>`;
+  }
+  if (!projects.length) return `<p class="muted">Loading your projects…</p>`;
+  let cards = "";
+  for (const p of projects){
+    const st = stats(p.id); const n = nextStep(p.id);
+    const pct = st.decisions.length ? Math.round(st.backed.length/st.decisions.length*100) : 0;
+    cards += `<article class="panel" style="display:flex;flex-direction:column;gap:12px">
+      <div><h2 style="font-size:20px;margin:0">${esc(p.name)}</h2>${p.description?`<div class="small muted">${esc(p.description)}</div>`:""}</div>
+      <div class="cov">${PHASES.map(ph=>`<div class="c"><span class="chip ph-${ph}">${ph}</span><div class="num" style="font-size:22px;margin-top:8px">${st.counts[ph]}</div></div>`).join("")}</div>
+      <div class="small muted">${st.caps.length} captures · ${st.decisions.length} decisions · ${pct}% backed by evidence${st.inboxed.length?` · <b style="color:var(--accent)">${st.inboxed.length} in Inbox</b>`:""}</div>
+      <div class="row between wrap" style="border-top:1px solid var(--line);padding-top:12px"><div><b>${esc(n.t)}</b></div>
+        <button class="btn sm primary" data-act="go" data-pid="${esc(p.id)}">Open</button></div>
+    </article>`;
+  }
+  return `<div class="row between wrap" style="margin-bottom:18px"><div><h1 style="font-size:32px">Your projects</h1><div class="muted">Every decision, with the evidence behind it.</div></div>
+    <div class="row"><button class="btn" data-act="example">Load example</button><button class="btn primary" data-act="newProject">+ New project</button></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px">${cards}</div>`;
+}
+
+/* ---------- project shell ---------- */
+function viewProject(p){
+  const st = stats(p.id);
+  const tabs = [["overview","Overview",null],["inbox","Inbox",st.inboxed.length],["timeline","Timeline",st.caps.length],["case","Case study",null]];
+  let h = `<div class="phead"><div><h1>${esc(p.name)}</h1>
+    <div class="meta">${p.description?`<span>${esc(p.description)}</span>`:""}${p.role?`<span><b>Role</b> ${esc(p.role)}</span>`:""}${p.timeline?`<span><b>Timeline</b> ${esc(p.timeline)}</span>`:""}</div></div>
+    <div class="row"><button class="btn" data-act="editProject" data-pid="${esc(p.id)}">Project details</button><button class="btn primary" data-act="capture">+ Capture</button></div></div>
+    <div class="tabs" role="tablist">${tabs.map(([k,l,n])=>`<button role="tab" aria-selected="${S.view.tab===k}" class="${S.view.tab===k?"on":""}" data-act="tab" data-tab="${k}">${l}${n!=null&&n>0?`<span class="n ${k==="inbox"?"hot":""}">${n}</span>`:""}</button>`).join("")}</div>`;
+  const t = S.view.tab;
+  if (t==="inbox") h += viewInbox(p, st);
+  else if (t==="timeline") h += viewTimeline(p, st);
+
+  else if (t==="case") h += viewBuilder(p, st);
+  else h += viewOverview(p, st);
+  return h;
+}
+
+function mini(c){
+  return `<button class="mini" data-act="open" data-id="${esc(c.id)}">${c.assetId?`<img class="th" src="${imgUrl(c.assetId)}" alt="">`:`<span class="th">${esc(tlabel(c.type)||"Note")}</span>`}
+    <span class="tx"><span class="tt" style="display:block">${esc(capName(c))}</span><span class="sub" style="display:block">${esc([c.phase, tlabel(c.type), fmtDate(c.createdAt)].filter(Boolean).join(" · "))}</span></span></button>`;
+}
+
+/* ---------- getting started ---------- */
+function setupState(p, st){
+  const real = st.caps.filter(c=>c.source!=="brief" && c.source!=="example");
+  const steps = [
+    {k:"create", l:"Create the project", done:true},
+    {k:"catchup", l:"Bring in what you have", done:!!p.catchupDone || real.some(c=>c.source==="import")},
+    {k:"connect", l:"Set up capture", done:!!S.extSeen || D.ready || real.some(c=>["sidebar","quick","desktop","auto"].includes(c.source))},
+    {k:"first", l:"Take your first capture", done:real.some(c=>c.source!=="import" && c.source!=="gap-answer")},
+    {k:"why", l:"Log a decision with a why", done:st.decisions.some(hasReason)},
+    {k:"review", l:"Review your Inbox", done:!!p.reviewedOnce},
+  ];
+  const doneN = steps.filter(x=>x.done).length;
+  const cur = steps.find(x=>x.k===p.setupStep) || steps.find(x=>!x.done) || steps[steps.length-1];
+  return {steps, doneN, cur, all: doneN===steps.length};
+}
+function setupDetail(k, p, st){
+  const phase = p.currentPhase || "Discover";
+  if (k==="create") return `<h3>Your project is set up</h3><p class="muted">${p.brief?`Your brief is saved as the first capture: “${esc(p.brief)}”.`:"Add what you're trying to figure out in Project details. It anchors your case study."}</p>`;
+  if (k==="catchup") return `<h3>Already started? Bring in what you have.</h3>
+    <p class="muted">You're in <b style="color:var(--ink)">${esc(phase)}</b>, so you probably have screenshots, sketches or notes already. Drop them here and Claude sorts them into your Inbox by phase and type. File dates keep them in order.</p>
+    <div class="drop" id="importDrop" tabindex="0" aria-label="Drop files to import"><b>Drop screenshots, sketch photos or .txt / .md notes</b><span class="small muted">or <button class="link" data-act="importPick">choose files</button></span>
+      <input type="file" id="importFile" multiple accept="image/*,.txt,.md" class="hidden"></div>
+    <button class="link" style="align-self:flex-start" data-act="skipCatchup">Nothing to bring in. Skip this step</button>`;
+  if (k==="connect") return (D.ready || S.extSeen)
+    ? `<h3>Capture is set up</h3><div class="done-line">✓ ${D.ready?"Press ⌥⇧S in any app to capture into Sidecar.":"Sidecar's Chrome sidebar is connected."}</div>`
+    : `<h3>Set up capture</h3>
+      <p class="muted"><b style="color:var(--ink)">Recommended: the Mac app.</b> One install, and <span class="code">⌥⇧S</span> captures from Figma, Safari, Notion or any other app. It can also pick up the screenshots you already take.</p>
+      ${D.on?`<button class="btn primary" style="align-self:flex-start" data-act="desktopOn">Turn on capture from any app</button>`:D.installState==="available"?`<button class="btn primary" style="align-self:flex-start" data-act="desktopInstall">Install Sidecar as a Mac app</button>`:window.__SIDECAR_DEMO?`<p class="small muted">In this demo, use the Chrome sidebar below. The Mac app runs on the full version.</p>`:`<p class="small muted">Open this page in the Claude desktop app to install it as a Mac app.</p>`}
+      <p class="muted" style="margin-top:8px"><b style="color:var(--ink)">Or: the Chrome sidebar.</b> Install it once:</p>
+      <ol><li>Unzip the Sidecar extension folder.</li><li>In Chrome, go to <span class="code">chrome://extensions</span> and turn on <b>Developer mode</b>.</li><li>Click <b>Load unpacked</b> and choose the folder.</li><li>Pin Sidecar, then reload this page. This step checks itself off.</li></ol>
+      <p class="small muted">You can always use <b>+ Capture</b> here to paste or upload, too.</p>`;
+  if (k==="first") return `<h3>Take your first capture</h3>
+    <p class="muted">Go to whatever you're working on right now and press <span class="code">⌥⇧S</span>. Drag over the part that matters, then write one line about what you're doing (or skip it).</p>
+    ${st.caps.some(c=>["sidebar","quick","web","desktop","auto"].includes(c.source)) ? `<div class="done-line">✓ Got it. Your first capture is in.</div>` : `<div class="live"><span class="pulse" aria-hidden="true"></span>Waiting for your first capture… it appears here the moment it syncs.</div>`}
+    <button class="btn" style="align-self:flex-start" data-act="capture">Or capture here instead</button>`;
+  if (k==="why") return `<h3>Log a decision, with the why</h3>
+    <p class="muted">Decisions are the heart of your record. Next time you choose something (a layout, a cut feature, a direction) tag it <b style="color:var(--ink)">Decision</b> in the sidebar and add one line on why. Even “3 testers missed the button” is enough.</p>
+    <p class="small muted">Sidecar connects each decision to what led to it. If a decision doesn't need a reason, you can mark it that way.</p>`;
+  return `<h3>Review your Inbox</h3>
+    <p class="muted">Sidebar captures land in the Inbox first. About once a work session, take a minute to confirm how Claude filed them, keep the links it suggests, and add any missing why.</p>
+    <button class="btn primary" style="align-self:flex-start" data-act="tab" data-tab="inbox">Open Inbox${st.inboxed.length?` (${st.inboxed.length})`:""}</button>`;
+}
+function viewSetup(p, st){
+  const x = setupState(p, st);
+  if (x.all) return `<div class="setup" style="grid-template-columns:minmax(0,1fr)"><div class="detail"><h3>You're all set</h3>
+    <p class="muted">From here the rhythm is simple: capture while you work, review the Inbox once a session, check Process health before crits, and draft the case study at the end.</p>
+    <button class="btn primary" style="align-self:flex-start" data-act="setupHide">Hide getting started</button></div></div>`;
+  return `<section class="setup" aria-label="Getting started"><div class="steps"><h2>Getting started</h2><span class="small muted">${x.doneN} of ${x.steps.length} done</span>
+      <div class="prog"><i style="width:${Math.round(x.doneN/x.steps.length*100)}%"></i></div>
+      ${x.steps.map((s,i)=>`<button class="stp ${s.done?"done":""} ${s.k===x.cur.k?"on":""}" data-act="setupStep" data-step="${s.k}"><span class="dot">${s.done?"✓":i+1}</span><span class="lb">${esc(s.l)}</span></button>`).join("")}
+      <button class="link" style="margin-top:8px;align-self:flex-start" data-act="setupHide">Hide this checklist</button></div>
+    <div class="detail">${setupDetail(x.cur.k, p, st)}</div></section>`;
+}
+
+/* import existing files */
+async function importFiles(files){
+  const pid = S.view.projectId; if (!pid || !files.length) return;
+  const list = [...files].filter(f => f.type.startsWith("image/") || /\.(txt|md)$/i.test(f.name)).slice(0,40);
+  if (!list.length){ toast("Only images and .txt / .md notes can be imported."); return; }
+  const ids = []; const blobs = new Map(); let skipped = 0;
+  S.busy = {label:"Importing", done:0, total:list.length}; render();
+  for (const f of list){
+    const id = rid("imp");
+    const when = new Date(f.lastModified || Date.now()).toISOString();
+    const base = {projectId:pid, why:"", url:"", title:f.name.replace(/\.[^.]+$/,"").slice(0,80), starred:false, createdAt:when, source:"import", tagStatus:"pending", reviewed:false, links:[], suggestedLinks:[]};
+    if (f.type.startsWith("image/")){
+      if (!S.assets){ skipped++; S.busy.done++; continue; }
+      try { const up = await S.assets.upload(f); blobs.set(id, f); await put("captures", id, {...base, note:"", assetId:up.id}); ids.push(id); } catch(_) { skipped++; }
+    } else {
+      const text = (await f.text()).slice(0,4000);
+      await put("captures", id, {...base, note:text, assetId:null}); ids.push(id);
+    }
+    S.busy.done++; render();
+  }
+  S.busy = null;
+  await patch("projects", pid, {catchupDone:true});
+  if (skipped) toast(`${skipped} image${skipped===1?"":"s"} couldn't be stored on this page.`);
+  if (ids.length){ S.banner = {kind:"info", text:`Imported ${ids.length} item${ids.length===1?"":"s"}. Claude is filing them into your Inbox…`, pid}; render(); await tagMany(ids, blobs);
+    S.banner = {kind:"info", text:`${ids.length} imported item${ids.length===1?" is":"s are"} waiting in the Inbox.`, pid, action:"Review now"}; render(); }
+}
+document.addEventListener("dragover", e => { const d = e.target.closest && e.target.closest("#importDrop"); if (d){ e.preventDefault(); d.classList.add("over"); } });
+document.addEventListener("dragleave", e => { const d = e.target.closest && e.target.closest("#importDrop"); if (d) d.classList.remove("over"); });
+document.addEventListener("drop", e => { const d = e.target.closest && e.target.closest("#importDrop"); if (d){ e.preventDefault(); d.classList.remove("over"); importFiles(e.dataTransfer.files); } });
+
+/* ---------- overview ---------- */
+function viewOverview(p, st){
+  const n = nextStep(p.id);
+  const iss = issues(p.id);
+  const pct = st.decisions.length ? Math.round(st.backed.length/st.decisions.length*100) : 0;
+  const maxC = Math.max(1, ...PHASES.map(ph=>st.counts[ph]));
+  const setup = (p.onboarding && !p.setupDone) ? viewSetup(p, st) : "";
+  let h = `<div class="stack">${setup}${setup?"":`<div class="next"><div><div class="t">${esc(n.t)}</div><div class="d">${esc(n.d)}</div></div>
+    <button class="btn primary" data-act="${n.act}" data-tab="${n.tab||""}">${esc(n.btn)}</button></div>`}
+    <div class="cov">${PHASES.map(ph=>`<div class="c panel" style="padding:14px"><span class="chip ph-${ph}">${ph}</span><div class="num" style="margin-top:10px">${st.counts[ph]}</div><div class="small muted">capture${st.counts[ph]===1?"":"s"}</div><div class="bar"><i class="bar-${ph}" style="width:${Math.round(st.counts[ph]/maxC*100)}%"></i></div></div>`).join("")}</div>
+    <div class="grid2"><section class="panel"><h2>Worth a look</h2>
+      ${st.decisions.length?`<div class="meter"><span class="big">${st.decisions.length - st.noWhy.length}/${st.decisions.length}</span><span class="muted">decisions have their why recorded</span></div>
+      <div class="track"><i style="width:${Math.round((st.decisions.length - st.noWhy.length)/st.decisions.length*100)}%"></i></div>`:""}
+      ${iss.length ? iss.map(i=>`<div class="issue"><span class="ic" aria-hidden="true">${i.n}</span><div class="grow"><b>${esc(i.t)}</b><div class="d">${esc(i.d)}</div></div><div class="row" style="gap:6px"><button class="btn sm" data-act="${i.act}" data-tab="${i.tab||""}">${esc(i.btn)}</button>${i.fixed?"":`<button class="icon-btn" data-act="dismissIssue" data-kind="${i.kind}" data-n="${i.n}" aria-label="Dismiss" title="Dismiss">×</button>`}</div></div>`).join("")
+        : st.decisions.length ? `<div class="okline">All caught up.</div>` : `<p class="muted small" style="margin:0">Nothing to look at yet. Tag a capture as a Decision and add a why, and it'll be tracked here.</p>`}
+    </section>
+    <section class="panel"><h2>Recent captures</h2><div class="list">${st.caps.slice(-6).reverse().map(mini).join("") || `<p class="muted small">Nothing yet.</p>`}</div>
+      ${st.caps.length?`<button class="link" style="margin-top:10px" data-act="tab" data-tab="timeline">See the full timeline →</button>`:""}</section></div></div>`;
+  return h;
+}
+
+/* ---------- inbox ---------- */
+function viewInbox(p, st){
+  const items = st.inboxed;
+  if (!items.length) return `<div class="empty"><h2>Inbox zero</h2><p class="muted">New captures from the sidebar land here first, so you can confirm how Claude filed them and link them to earlier work in about a minute.</p><button class="btn" data-act="tab" data-tab="timeline">Go to timeline</button></div>`;
+  let h = `<div class="toolbar"><div class="muted">Confirm the filing, keep the links that are right, and add a reason to any decision. Then mark it reviewed.</div>
+    <button class="btn" data-act="reviewAll">Mark all reviewed</button></div>`;
+  for (const c of items){
+    const sugg = (c.suggestedLinks||[]).filter(id=>S.captures.has(id));
+    const tagging = c.tagStatus==="pending"||c.tagStatus==="tagging";
+    h += `<article class="ibox" data-ibox="${esc(c.id)}">
+      ${c.assetId?`<img src="${imgUrl(c.assetId)}" alt="${esc(c.visual||"Screenshot")}" data-act="zoom" data-src="${imgUrl(c.assetId)}">`:`<div class="noimg">No screenshot</div>`}
+      <div class="body">
+        <div class="row between wrap"><b>${esc(c.title||"New capture")}</b><span class="small muted">${esc(fmtDate(c.createdAt))}${c.url?" · "+esc(host(c.url)):""}${c.source==="quick"?" · quick capture":""}</span></div>
+        ${c.note?`<div class="note">${esc(c.note)}</div>`:`<div class="muted small">No note. Add one in the details if it needs context.</div>`}
+        <div class="row wrap" style="gap:6px">${tagging?`<span class="chip">Claude is filing…</span>`:`${phaseSel(c)}${typeSel(c)}`}
+          ${c.tagStatus==="failed"?`<button class="btn sm" data-act="retag" data-id="${esc(c.id)}">File with Claude</button>`:""}</div>
+        ${sugg.length?`<div class="sug"><b>Claude thinks this builds on:</b>${sugg.map(id=>`<label><input type="checkbox" checked data-sugg="${esc(id)}"> ${esc(capName(S.captures.get(id)))}</label>`).join("")}</div>`:""}
+        ${needsWhy(c)?`<div class="field"><label for="why-${esc(c.id)}">Why did you decide this? <span class="muted" style="font-weight:400">Optional</span></label><input class="inp whyIn" id="why-${esc(c.id)}" placeholder="One line is enough"></div>`:""}
+        <div class="row wrap"><button class="btn sm primary" data-act="review" data-id="${esc(c.id)}">Looks good</button><button class="btn sm" data-act="open" data-id="${esc(c.id)}">Details</button></div>
+      </div></article>`;
+  }
+  return h;
+}
+function phaseSel(c){ return `<select class="chip ph-${esc(c.phase||"")}" data-act="setPhase" data-id="${esc(c.id)}" aria-label="Phase">${c.phase?"":`<option value="">Phase…</option>`}${PHASES.map(p=>`<option ${p===c.phase?"selected":""}>${p}</option>`).join("")}</select>`; }
+function typeSel(c){ return `<select class="chip ${c.type==="Decision"?"t-Decision":""}" data-act="setType" data-id="${esc(c.id)}" aria-label="Type">${c.type?"":`<option value="">Type…</option>`}${TYPES.map(t=>`<option value="${t}" ${t===c.type?"selected":""}>${tlabel(t)}</option>`).join("")}</select>`; }
+
+/* ---------- timeline ---------- */
+function capCard(c){
+  const n = linksOf(c).length; const dec = c.type==="Decision";
+  return `<button class="ccard ${c.starred?"star":""}" data-act="open" data-id="${esc(c.id)}">
+    ${c.assetId?`<img src="${imgUrl(c.assetId)}" alt="${esc(c.visual||"Screenshot")}">`:""}
+    <span class="row wrap" style="gap:5px">${c.type?`<span class="chip ${dec?"t-Decision":""}">${esc(tlabel(c.type))}</span>`:""}${c.starred?`<span class="chip" style="color:var(--accent)">★ Key</span>`:""}${isInbox(c)?`<span class="chip">Inbox</span>`:""}</span>
+    ${c.title?`<span class="title">${esc(c.title)}</span>`:""}
+    ${c.note?`<span class="note">${esc(c.note)}</span>`:""}
+    ${c.why?`<span class="why">Why: ${esc(c.why)}</span>`:""}
+    ${needsWhy(c)?`<span class="small muted">No why yet</span>`:""}
+    <span class="ft"><span>${esc(fmtDate(c.createdAt))}${c.url?" · "+esc(host(c.url)):""}</span><span>${n?`${n} source${n===1?"":"s"}`:""}</span></span>
+  </button>`;
+}
+function viewTimeline(p, st){
+  const mode = S.tlView==="decisions" ? "decisions" : "phase";
+  let h = `<div class="toolbar"><div class="seg" role="group" aria-label="View"><button class="${mode==="phase"?"on":""}" data-act="tlView" data-v="phase">By phase</button><button class="${mode==="decisions"?"on":""}" data-act="tlView" data-v="decisions">Decisions${st.decisions.length?` (${st.decisions.length})`:""}</button></div>`;
+  if (mode==="decisions") return h + `<span class="small muted">Each decision, what led to it, and what came after</span></div>` + viewDecisions(p, st);
+  let caps = st.caps;
+  if (S.filter==="starred") caps = caps.filter(c=>c.starred);
+  if (S.filter==="visual") caps = caps.filter(c=>c.assetId);
+  h += `<div class="filters" role="group" aria-label="Filter">
+    ${[["all","All"],["starred","Key moments"],["visual","With screenshots"]].map(([k,l])=>`<button class="${S.filter===k?"on":""}" data-act="filter" data-f="${k}">${l}</button>`).join("")}</div></div>`;
+  if (!st.caps.length) return h + `<div class="empty"><p class="muted">No captures in this project yet. Capture from the sidebar while you work, or right here.</p><button class="btn primary" data-act="capture">+ Capture</button></div>`;
+  const unfiled = caps.filter(c=>!c.phase);
+  if (unfiled.length) h += `<div style="margin-bottom:14px"><div class="colhead"><span class="chip">Not filed yet · ${unfiled.length}</span></div><div class="cols">${unfiled.map(capCard).join("")}</div></div>`;
+  h += `<div class="cols">`;
+  for (const ph of PHASES){
+    const list = caps.filter(c=>c.phase===ph);
+    h += `<section><div class="colhead"><span class="chip ph-${ph}" style="font-weight:600">${ph}</span><span class="small muted">${list.length}</span></div>
+      ${list.map(capCard).join("")}
+      ${!list.length && S.filter==="all"?`<div class="gapcard">Nothing in ${ph} yet</div>`:""}</section>`;
+  }
+  return h + `</div>`;
+}
+
+/* ---------- decision trail ---------- */
+function viewDecisions(p, st){
+  if (!st.decisions.length) return `<div class="empty"><h2>No decisions yet</h2><p class="muted">Mark a capture as a Decision (in the sidebar or here) and it shows up in the trail with the evidence behind it and what it led to.</p></div>`;
+  let h = "";
+  for (const d of st.decisions){
+    const src = linksOf(d).map(id=>S.captures.get(id));
+    const led = ledTo(d);
+    h += `<div class="drow">
+      <div class="side"><span class="h">What led to it</span>${src.length?src.map(mini).join(""):`<div class="dnone">Nothing linked<br><button class="link" data-act="openLink" data-id="${esc(d.id)}">+ Link something</button></div>`}</div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <button class="dcore" data-act="open" data-id="${esc(d.id)}"><span class="row between"><span class="chip ph-${esc(d.phase||"")}">${esc(d.phase||"Unfiled")}</span><span class="small muted">${esc(fmtDate(d.createdAt))}</span></span>
+        <span class="tt">${esc(capName(d))}</span>${d.note&&d.title?`<span class="small">${esc(d.note)}</span>`:""}
+        ${d.why?`<span class="why"><b>Why:</b> ${esc(d.why)}</span>`:hasReason(d)?`<span class="why muted">Reason is in the note</span>`:d.noWhyNeeded?`<span class="why muted">No reason needed</span>`:`<span class="why muted">No reason added yet</span>`}</button>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="side"><span class="h">What came after</span>${led.length?led.map(mini).join(""):`<div class="dnone">Nothing yet</div>`}</div>
+    </div>${needsWhy(d)||needsLink(d)?`<div class="row wrap small" style="margin:-4px 0 14px 4px;gap:12px"><button class="link" data-act="open" data-id="${esc(d.id)}">Add a why</button><button class="link" style="color:var(--muted)" data-act="noWhy" data-id="${esc(d.id)}">It doesn't need one</button></div>`:""}`;
+  }
+  return h;
+}
+
+/* ---------- case study builder ---------- */
+function viewBuilder(p, st){
+  const draft = S.drafts.get(p.id);
+  const fmt = (S.gen && S.gen.pid===p.id) ? S.gen.format : (S.view.format || (draft && draft.format) || "portfolio");
+  S.view.format = fmt;
+  let head = `<div class="toolbar"><div class="seg" role="group" aria-label="Output format">
+      <button class="${fmt==="portfolio"?"on":""}" data-act="fmt" data-f="portfolio">Portfolio page</button>
+      <button class="${fmt==="deck"?"on":""}" data-act="fmt" data-f="deck">Presentation</button></div>
+    <div class="row wrap">${draft?`<button class="btn" data-act="copyHtml" title="Paste into Framer, Readymag, Webflow, Notion or Google Docs">Copy for website</button><button class="btn" data-act="copyMd">Copy as Markdown</button>`:""}
+      ${S.gen?`<button class="btn" data-act="stop">Stop</button>`:`<button class="btn primary" data-act="generate" ${!S.sample||!st.caps.length?"disabled":""}>${draft?"Regenerate":"Generate draft"}</button>`}</div></div>`;
+  if (!S.sample) head += `<div class="banner warn"><span>Claude isn't available on this page right now, so drafts can't be generated. Open it on claude.ai while signed in, and allow Claude when asked.</span></div>`;
+  if (S.gen && S.gen.pid===p.id) return head + `<div class="banner info"><span><b>Claude is drafting from ${st.caps.length} captures…</b> This usually takes 20–60 seconds.</span></div><div class="progress"></div>`;
+  if (!draft){
+    const weak = st.noWhy.length + st.noEvidence.length + st.inboxed.length;
+    return head + `<div class="empty"><h2>Turn your record into a case study</h2>
+      <p class="muted">Claude writes a short case study from your ${st.caps.length} captures and ${st.decisions.length} decisions. Every paragraph links to the captures it came from. Where there isn't enough evidence, it asks you instead of making things up.</p>
+      ${weak?`<p class="small muted">Tip: ${weak} item${weak===1?"":"s"} in “Worth a look” on the Overview. Adding those whys first makes a stronger draft.</p>`:""}
+      <button class="btn primary" data-act="generate" ${!S.sample||!st.caps.length?"disabled":""}>Generate draft</button></div>`;
+  }
+  const r = draft.result || {};
+  const deck = draft.format==="deck";
+  const sections = Array.isArray(r.sections) ? r.sections : [];
+  let nav = `<nav class="secnav" aria-label="Sections"><div class="small muted" style="font-weight:600;padding:0 8px 6px">${deck?"Slides":"Sections"}</div>`;
+  sections.forEach((s,i)=>{ nav += `<a href="#sec-${i}" data-act="jump" data-i="${i}">${esc(s.name)}<span class="st ${s.status==="thin"?"st-thin":"st-ok"}">${s.status==="thin"?"Needs evidence":"Drafted"}</span></a>`; });
+  nav += `<p class="small muted" style="padding:8px">Generated ${esc(fmtDate(draft.generatedAt))}.</p></nav>`;
+  let body = `<div>`;
+  sections.forEach((s,i)=>{
+    body += `<section class="section" id="sec-${i}">${deck?`<div class="small muted" style="font-weight:600">Slide ${i+1}</div>`:""}<h2>${esc(s.heading||s.name)}</h2>`;
+    if (s.status==="thin" || !(s.blocks||[]).length){
+      body += `<div class="thin"><div><b>Not enough to draft ${esc(s.name)} yet.</b> <span class="muted">Answer a question below, or add a capture.</span></div>`;
+      (s.questions||[]).forEach((q,qi)=>{ body += `<div class="field"><label for="q-${i}-${qi}" style="font-weight:400">${esc(q)}</label><div class="row"><input class="inp grow" id="q-${i}-${qi}" placeholder="One line is enough"><button class="btn sm" data-act="answer" data-q="${esc(q)}" data-phase="${esc(SECTION_PHASE[s.name]||"Develop")}" data-input="q-${i}-${qi}">Save</button></div></div>`; });
+      body += `</div>`;
+    }
+    (s.blocks||[]).forEach(b=>{
+      const srcs = (b.sources||[]).filter(id=>S.captures.has(id));
+      const vc = b.visual && S.captures.get(b.visual);
+      body += `<article class="block ${srcs.length?"":"unsourced"}"><div class="txt">${b.heading?`<h3>${esc(b.heading)}</h3>`:""}
+        ${String(b.text||"").split(/\n+/).filter(Boolean).map(t=>`<p>${deck?"• ":""}${esc(t)}</p>`).join("")}
+        <div class="srcs">${srcs.length?srcs.map(id=>`<button class="src" data-act="src" data-id="${esc(id)}">Source: ${esc(capName(S.captures.get(id)).slice(0,34))}</button>`).join(""):`<span class="small" style="color:var(--warn)">No capture backs this up. Check it before using it.</span>`}</div></div>
+        ${vc&&vc.assetId?`<img src="${imgUrl(vc.assetId)}" alt="${esc(vc.visual||"Screenshot")}" data-act="zoom" data-src="${imgUrl(vc.assetId)}">`:""}</article>`;
+    });
+    body += `</section>`;
+  });
+  body += `</div>`;
+  const gaps = Array.isArray(r.gaps)?r.gaps:[];
+  let aside = `<aside><h2 style="font-size:18px;margin-bottom:6px">Story gaps</h2><p class="small muted" style="margin:0 0 12px">Places where the story has no capture behind it. Answers become captures. Regenerate to include them.</p>`;
+  if (!gaps.length) aside += `<p class="small muted">No gaps found.</p>`;
+  gaps.forEach((g,gi)=>{
+    aside += `<div class="gap"><b>${esc(g.title)}</b><div class="d">${esc(g.detail)}</div>
+      ${g.question?`<label class="small" for="g-${gi}">${esc(g.question)}</label><input class="inp" id="g-${gi}" placeholder="Answer in one line"><button class="link" style="align-self:flex-start" data-act="answer" data-q="${esc(g.question)}" data-phase="${esc(g.phase||"Develop")}" data-input="g-${gi}">Save answer</button>`:""}</div>`;
+  });
+  aside += `</aside>`;
+  return head + `<div class="builder">${nav}${body}${aside}</div>`;
+}
+
+async function generate(){
+  const pid = S.view.projectId; const p = S.projects.get(pid); if (!p || !S.sample || S.gen) return;
+  const fmt = S.view.format || "portfolio";
+  const caps = projCaptures(pid);
+  const lines = caps.map(c => JSON.stringify({id:c.id, date:String(c.createdAt||"").slice(0,10), phase:c.phase||"unfiled", type:c.type||"", title:c.title||"",
+    note:String(c.note||"").slice(0,600), why:String(c.why||"").slice(0,300), basedOn:linksOf(c), screenshot: c.assetId ? (c.visual || "screenshot attached") : null, keyMoment:!!c.starred})).join("\n");
+  const formatRules = fmt==="deck"
+    ? `FORMAT: a presentation deck. Each section is one slide. "heading" is the slide title (8 words max). Each block is one bullet of 18 words max; at most 3 blocks per slide.`
+    : `FORMAT: a portfolio case study page. Each block is 1 to 3 short sentences. In "Design decisions", each block is one decision written as insight then decision then reason, with a question-style "heading" where natural.`;
+  const prompt =
+`You are helping a design student turn their in-the-moment process captures into a case study. Write in first person ("I"), confident and concise, short declarative sentences, no hype words.
+
+${formatRules}
+
+Project: ${p.name}${p.description?"\nWhat it is: "+p.description:""}${p.role?"\nMy role: "+p.role:""}${p.timeline?"\nTimeline: "+p.timeline:""}${p.scope?"\nScope: "+p.scope:""}
+Captures, one JSON object per line. "why" is the reason the student recorded. "basedOn" lists ids of earlier captures that a capture builds on: use these links to explain how evidence led to each decision.
+${lines}
+
+STRICT RULES
+- Use only facts in the captures. Never invent metrics, user counts, dates, team members, tools, or results.
+- Every block must list the capture ids it relies on in "sources" (at least one, ids exactly as given). For a decision, include its basedOn ids too.
+- "visual": the id of one source capture whose screenshot is not null and best fits the block, otherwise null.
+- Prefer key moments.
+- If a section has no real evidence, set "status": "thin", "blocks": [], and give 1 or 2 specific "questions". Do not pad.
+- Sections, in this order, each exactly once: ${SECTIONS.join(", ")}.
+- "gaps": up to 5 places where the story has no captured reasoning or evidence. Each has a one-line "question" and the "phase" it belongs to.
+
+Reply with only JSON in this shape:
+{"meta":{"role":"","timeline":"","scope":""},"sections":[{"name":"Overview","heading":"","status":"drafted","blocks":[{"heading":"","text":"","sources":["id"],"visual":null}],"questions":[]}],"gaps":[{"title":"","detail":"","question":"","phase":"Develop"}]}`;
+  const ctl = new AbortController();
+  S.gen = {pid, format:fmt, text:"", ctl}; render();
+  try {
+    const result = await S.sample.json(prompt, {signal:ctl.signal, cache:false, onText:({text}) => { if (S.gen){ S.gen.text = text; const el = $(".progress"); if (el) el.innerHTML = progressHtml(text); } }});
+    if (!result || !Array.isArray(result.sections)) throw {code:"invalid_json"};
+    S.gen = null;
+    await put("drafts", pid, {format:fmt, generatedAt:new Date().toISOString(), captureCount:caps.length, result});
+  } catch(e){
+    S.gen = null; render();
+    const code = e && e.code;
+    if (code==="cancelled") return;
+    if (code==="not_granted"){ S.sample=null; toast("Claude wasn't allowed, so the draft can't be written."); }
+    else if (code==="rate_limited") toast("Claude is busy or you've hit a usage limit. Try again in a bit.");
+    else if (code==="invalid_json") toast("Claude's answer came back malformed. Try Regenerate.");
+    else if (code==="prompt_too_large") toast("Too many captures to send at once. Try trimming notes.");
+    else toast("Drafting failed. Try again.");
+    render();
+  }
+}
+function progressHtml(text){
+  const seen = new Set((String(text||"").match(/"name"\s*:\s*"([^"]+)"/g)||[]).map(m=>m.replace(/.*"([^"]+)"$/,"$1")));
+  const last = [...seen].pop();
+  return `<div class="small muted">${text?"Writing from your captures…":"Reading your captures…"}</div>` + SECTIONS.map(n=>{
+    const done = seen.has(n) && n!==last; const cur = n===last;
+    return `<div class="pi ${done?"done":""}"><b>${done?"✓":cur?"…":""}</b>${esc(n)}${cur?" — writing":""}</div>`;
+  }).join("");
+}
+function draftParts(pid){
+  const p = S.projects.get(pid); const d = S.drafts.get(pid); if (!d) return null;
+  const r = d.result||{}; const m = {role:p.role||(r.meta||{}).role, timeline:p.timeline||(r.meta||{}).timeline, scope:p.scope||(r.meta||{}).scope};
+  return {p, d, r, m};
+}
+function draftHtml(pid){
+  const x = draftParts(pid); if (!x) return "";
+  let out = `<h1>${esc(x.p.name)}</h1>${x.p.description?`<p><i>${esc(x.p.description)}</i></p>`:""}<p><b>Role:</b> ${esc(x.m.role||"—")}<br><b>Timeline:</b> ${esc(x.m.timeline||"—")}<br><b>Scope:</b> ${esc(x.m.scope||"—")}</p>`;
+  for (const s of x.r.sections||[]){
+    if (!(s.blocks||[]).length) continue;
+    out += `<h2>${esc(s.heading||s.name)}</h2>`;
+    for (const b of s.blocks){
+      if (b.heading) out += `<h3>${esc(b.heading)}</h3>`;
+      out += String(b.text||"").split(/\n+/).filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join("");
+      const c = b.visual && S.captures.get(b.visual);
+      if (c && c.assetId) out += `<p><i>[Screenshot: ${esc(capName(c))}]</i></p>`;
+    }
+  }
+  return out;
+}
+function draftMarkdown(pid){
+  const x = draftParts(pid); if (!x) return "";
+  let md = `# ${x.p.name}\n\n**Role:** ${x.m.role||"[ADD]"}  \n**Timeline:** ${x.m.timeline||"[ADD]"}  \n**Scope:** ${x.m.scope||"[ADD]"}\n\n`;
+  for (const s of x.r.sections||[]){
+    md += `## ${s.heading||s.name}\n\n`;
+    if (!(s.blocks||[]).length) md += `_[Needs evidence: ${(s.questions||[]).join(" / ")}]_\n\n`;
+    for (const b of s.blocks||[]){
+      if (b.heading) md += `### ${b.heading}\n\n`;
+      md += (x.d.format==="deck" ? "- " : "") + `${b.text}\n\n`;
+      const c = b.visual && S.captures.get(b.visual);
+      if (c && c.assetId) md += `[Screenshot: ${capName(c)}]\n\n`;
+    }
+  }
+  return md;
+}
+
+/* ---------- layer: drawer + modals ---------- */
+let modal = null, pmodal = null;
+function renderLayer(force){
+  if (modal || pmodal) return; // modals manage themselves
+  const ae = document.activeElement;
+  if (!force && S.drawer && ae && ae.closest && ae.closest(".drawer") && ae.matches("input,textarea") && ae.id!=="pickQ") return; // don't wipe typing
+  const c = S.drawer && S.captures.get(S.drawer);
+  if (!c){ $("#layer").innerHTML = ""; return; }
+  const keep = $(".drawer") ? $(".drawer").scrollTop : 0;
+  const src = linksOf(c).map(id=>S.captures.get(id));
+  const led = ledTo(c);
+  const sugg = (c.suggestedLinks||[]).filter(id=>S.captures.has(id) && !linksOf(c).includes(id));
+  let picker = "";
+  if (S.picker){
+    const q = S.pickQ.toLowerCase();
+    const cands = projCaptures(c.projectId).filter(x=>x.id!==c.id && !linksOf(c).includes(x.id) && (!q || (capName(x)+" "+(x.note||"")).toLowerCase().includes(q)));
+    picker = `<div class="picker"><input class="inp" id="pickQ" placeholder="Search captures" value="${esc(S.pickQ)}" aria-label="Search captures">
+      ${cands.slice(0,30).map(x=>`<button class="mini" data-act="addLink" data-id="${esc(x.id)}">${x.assetId?`<img class="th" src="${imgUrl(x.assetId)}" alt="">`:`<span class="th">${esc(tlabel(x.type)||"Note")}</span>`}<span class="tx"><span class="tt" style="display:block">${esc(capName(x))}</span><span class="sub" style="display:block">${esc([x.phase,tlabel(x.type),fmtDate(x.createdAt)].filter(Boolean).join(" · "))}</span></span></button>`).join("") || `<span class="small muted">No other captures match.</span>`}
+      <button class="link" data-act="closePicker">Done</button></div>`;
+  }
+  const url = safeUrl(c.url);
+  $("#layer").innerHTML = `<div class="scrim" data-act="closeDrawer"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="Capture details">
+    <div class="row between"><div class="row wrap" style="gap:6px">${phaseSel(c)}${typeSel(c)}</div>
+      <div class="row" style="gap:2px"><button class="icon-btn" data-act="star" data-id="${esc(c.id)}" aria-pressed="${!!c.starred}" aria-label="${c.starred?"Unmark key moment":"Mark as key moment"}" style="color:${c.starred?"var(--accent)":""}">${c.starred?"★":"☆"}</button>
+      <button class="icon-btn" data-act="closeDrawer" aria-label="Close" style="font-size:22px">×</button></div></div>
+    ${c.assetId?`<img class="full" src="${imgUrl(c.assetId)}" alt="${esc(c.visual||"Screenshot")}" data-act="zoom" data-src="${imgUrl(c.assetId)}">`:`<label class="btn" style="justify-content:center;cursor:pointer">+ Add a screenshot<input type="file" accept="image/*" class="hidden" data-act="addVisual" data-id="${esc(c.id)}"></label>`}
+    <div class="field"><label for="dTitle">Title</label><input class="inp" id="dTitle" data-field="title" data-id="${esc(c.id)}" value="${esc(c.title||"")}" placeholder="Short title"></div>
+    <div class="field"><label for="dNote">Note</label><textarea class="inp" id="dNote" data-field="note" data-id="${esc(c.id)}">${esc(c.note||"")}</textarea></div>
+    <div class="field"><label for="dWhy">Why ${c.type==="Decision"?"did you decide this?":"does this matter?"}</label><textarea class="inp ${needsWhy(c)?"whyIn":""}" id="dWhy" data-field="why" data-id="${esc(c.id)}" placeholder="${c.type==="Decision"?"The evidence or constraint behind it":"Optional"}">${esc(c.why||"")}</textarea>
+      ${c.type==="Decision"&&!String(c.why||"").trim()?`<label class="row small" style="gap:6px"><input type="checkbox" data-act="noWhyBox" data-id="${esc(c.id)}" ${c.noWhyNeeded?"checked":""}> This decision doesn't need a reason</label>`:""}</div>
+    <div class="sec"><span class="h">Based on (${src.length})</span>${src.map(x=>`<div class="row" style="gap:4px">${mini(x)}<button class="icon-btn" data-act="unlink" data-id="${esc(x.id)}" aria-label="Remove link">×</button></div>`).join("")}
+      ${sugg.length?`<div class="sug"><b>Suggested by Claude</b>${sugg.map(id=>`<div class="row between"><span class="small">${esc(capName(S.captures.get(id)))}</span><button class="btn sm" data-act="addLink" data-id="${esc(id)}">Link</button></div>`).join("")}</div>`:""}
+      ${S.picker?picker:`<button class="link" style="align-self:flex-start" data-act="openPicker">+ Link evidence</button>`}</div>
+    <div class="sec"><span class="h">Led to (${led.length})</span>${led.map(mini).join("") || `<span class="small muted">Nothing builds on this yet.</span>`}</div>
+    <div class="small muted">${esc(fmtDate(c.createdAt))}${url?` · <a href="${esc(url)}" target="_blank" rel="noopener">${esc(host(url))}</a>`:""}${c.source?` · ${esc({quick:"quick capture",desktop:"Mac capture",auto:"your screenshots",sidebar:"Chrome sidebar",web:"added here",import:"imported",brief:"project brief",example:"example","gap-answer":"gap answer"}[c.source]||c.source)}`:""}${c.appName?` · ${esc(c.appName)}`:""}</div>
+    <div>${S.confirmDel?`<span class="small">Delete this capture? <button class="link" style="color:var(--warn)" data-act="delYes" data-id="${esc(c.id)}">Delete</button> <button class="link" data-act="delNo">Cancel</button></span>`:`<button class="link" style="color:var(--warn)" data-act="del">Delete capture</button>`}</div>
+  </aside>`;
+  const d = $(".drawer"); if (d) d.scrollTop = keep;
+  const pq = $("#pickQ"); if (pq){ pq.addEventListener("input", e => { S.pickQ = e.target.value; const pos = e.target.selectionStart; renderLayer(true); const n=$("#pickQ"); if (n){ n.focus(); n.setSelectionRange(pos,pos); } }); }
+}
+function openDrawer(id, picker){ S.drawer = id; S.picker = !!picker; S.pickQ = ""; S.confirmDel = false; renderLayer(true); }
+function closeDrawer(){ S.drawer = null; S.picker = false; S.confirmDel = false; renderLayer(true); }
+
+/* project details modal */
+const PHASE_HINT = {Discover:"Researching", Define:"Framing", Develop:"Designing", Deliver:"Testing"};
+function openProjectModal(pid){
+  const p = pid ? S.projects.get(pid) : null;
+  pmodal = {pid: p ? p.id : null, phase: (p && p.currentPhase) || "Discover"};
+  const more = `<div class="field"><label for="pDesc">One-line description</label><input id="pDesc" class="inp" maxlength="200" placeholder="e.g. A fit-confidence feature for secondhand fashion" value="${esc(p&&p.description||"")}"></div>
+    <div class="row wrap" style="align-items:flex-start"><div class="field grow"><label for="pRole">Your role</label><input id="pRole" class="inp" maxlength="80" placeholder="e.g. Product designer" value="${esc(p&&p.role||"")}"></div>
+      <div class="field grow"><label for="pTime">Timeline</label><input id="pTime" class="inp" maxlength="80" placeholder="e.g. Nov–Dec 2026" value="${esc(p&&p.timeline||"")}"></div></div>
+    <div class="field"><label for="pScope">Scope</label><input id="pScope" class="inp" maxlength="120" placeholder="e.g. Research, UX, prototyping" value="${esc(p&&p.scope||"")}"></div>`;
+  $("#layer").innerHTML = `<div class="scrim" data-act="closeModal"></div><div class="modalwrap"><form class="modal" role="dialog" aria-modal="true" aria-labelledby="pTitle" id="pForm">
+    <div class="row between"><h2 id="pTitle" style="font-size:22px">${p?"Project details":"Start a project"}</h2><button type="button" class="icon-btn" data-act="closeModal" aria-label="Close" style="font-size:22px">×</button></div>
+    ${p?"":`<p class="muted" style="margin:0">Three quick questions. Sidecar uses them to file your captures and to anchor your case study.</p>`}
+    <div class="field"><label for="pName">${p?"Project name":"1. What's the project called?"}</label><input id="pName" class="inp" required maxlength="80" placeholder="e.g. Fit AI for Depop" value="${esc(p?p.name:"")}"></div>
+    <div class="field"><label for="pBrief">${p?"What you're trying to figure out":"2. What are you trying to figure out?"}</label><textarea id="pBrief" class="inp" style="min-height:70px" maxlength="400" placeholder="e.g. How might secondhand buyers know if something will fit before they buy?">${esc(p&&p.brief||"")}</textarea>
+      ${p?"":`<span class="small muted">This becomes your first capture, so your case study's “Problem” has a source from day one.</span>`}</div>
+    <div class="field"><span style="font-weight:600;font-size:13px">${p?"Current phase":"3. Where are you right now?"}</span>
+      <div class="phasepick" role="group" aria-label="Current phase">${PHASES.map(ph=>`<button type="button" class="ph-${ph}" data-act="pPhase" data-ph="${ph}" aria-pressed="${ph===pmodal.phase}">${ph}<span>${PHASE_HINT[ph]}</span></button>`).join("")}</div></div>
+    ${p?more:`<details class="more"><summary>More details (optional)</summary>${more}</details>`}
+    <div class="row between wrap"><div id="pDelWrap">${p?`<button type="button" class="link" style="color:var(--warn)" data-act="pDelete">Delete project</button>`:""}</div>
+      <div class="row"><button type="button" class="btn" data-act="closeModal">Cancel</button><button type="submit" class="btn primary">${p?"Save":"Create project →"}</button></div></div></form></div>`;
+  $("#pName").focus();
+  $("#pForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("#pName").value.trim(); if (!name) return;
+    const brief = $("#pBrief").value.trim();
+    const data = {name, brief, currentPhase:pmodal.phase, description:$("#pDesc").value.trim(), role:$("#pRole").value.trim(), timeline:$("#pTime").value.trim(), scope:$("#pScope").value.trim()};
+    const editing = pmodal.pid; closeModal();
+    if (editing) { await patch("projects", editing, data); return; }
+    const id = rid("p");
+    await put("projects", id, {...data, onboarding:true, setupDone:false, setupStep:null, createdAt:new Date().toISOString()});
+    if (brief) await put("captures", rid("brief"), {projectId:id, note:brief, why:"", assetId:null, url:"", title:"Project brief", starred:true,
+      createdAt:new Date().toISOString(), source:"brief", tagStatus:"done", phase:"Discover", type:"Note", visual:"", links:[], suggestedLinks:[], reviewed:true});
+    go(id, "overview");
+  });
+}
+async function deleteProject(pid){
+  for (const c of projCaptures(pid)) await remove("captures", c.id);
+  if (S.drafts.has(pid)) await remove("drafts", pid);
+  await remove("projects", pid);
+  go(null);
+  toast("Project deleted.");
+}
+
+/* capture modal */
+function openCapture(){
+  const projects = [...S.projects.values()];
+  modal = {blob:null, previewUrl:null, pid: S.view.projectId || (projects[0] && projects[0].id) || "__new__", type:"", listening:false};
+  const opts = projects.map(p=>`<option value="${esc(p.id)}" ${p.id===modal.pid?"selected":""}>${esc(p.name)}</option>`).join("") + `<option value="__new__" ${modal.pid==="__new__"?"selected":""}>+ New project…</option>`;
+  $("#layer").innerHTML = `<div class="scrim" data-act="closeModal"></div><div class="modalwrap"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="capTitle">
+    <div class="row between"><h2 id="capTitle" style="font-size:22px">New capture</h2><button class="icon-btn" data-act="closeModal" aria-label="Close" style="font-size:22px">×</button></div>
+    <div class="row wrap"><label class="small muted row" style="gap:6px">Project <select id="capProject" class="inp" style="width:auto">${opts}</select></label>
+      <input id="capNewProject" class="inp ${modal.pid==="__new__"?"":"hidden"}" style="width:auto;flex:1" placeholder="New project name"></div>
+    <div class="drop" id="drop" tabindex="0" aria-label="Screenshot drop zone">
+      <div id="dropEmpty"><div style="font-weight:600">Paste a screenshot (⌘V)</div><div class="small muted">or drag an image here, or <label class="link" style="cursor:pointer">upload a file<input type="file" id="capFile" accept="image/*" class="hidden"></label>. Optional.</div></div>
+      <div id="dropFilled" class="hidden" style="width:100%;text-align:center"><img id="capPreview" alt="Screenshot preview"><div><button class="link" data-act="clearImg">Remove image</button></div></div></div>
+    <div class="field"><span style="font-weight:600;font-size:13px">What is this? <span class="muted" style="font-weight:400">Optional</span></span>
+      <div class="typechips">${["","Decision","Insight","Feedback","Iteration","Fix"].map(t=>`<button type="button" data-act="mtype" data-t="${t}" aria-pressed="${t===""}">${t?tlabel(t):"Auto"}</button>`).join("")}</div></div>
+    <div class="field"><label for="capNote">Quick note</label><textarea id="capNote" class="inp" placeholder="What is this, or why does it matter?"></textarea><div id="dictHint" class="small muted"></div></div>
+    <div class="field hidden" id="capWhyBox"><label for="capWhy">Why? <span class="muted" style="font-weight:400">What made you decide this</span></label><input id="capWhy" class="inp whyIn" placeholder="e.g. 3 of 5 testers missed the button"></div>
+    <div class="row between wrap"><div class="row">${S.dictation?`<button type="button" class="pill" id="dictBtn" aria-pressed="false">● <span id="dictLbl">Dictate</span></button>`:""}
+      <label class="row small" style="gap:6px"><input type="checkbox" id="capStar"> Key moment</label></div>
+      <button class="btn primary" data-act="saveCapture">Save capture</button></div></div></div>`;
+  $("#capNote").focus();
+  const drop = $("#drop");
+  drop.addEventListener("dragover", e=>{ e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", ()=>drop.classList.remove("over"));
+  drop.addEventListener("drop", e=>{ e.preventDefault(); drop.classList.remove("over"); const f=[...e.dataTransfer.files].find(f=>f.type.startsWith("image/")); if (f) setModalImage(f); });
+  $("#capFile").addEventListener("change", e=>{ const f=e.target.files[0]; if (f) setModalImage(f); });
+  $("#capProject").addEventListener("change", e=>{ modal.pid=e.target.value; $("#capNewProject").classList.toggle("hidden", modal.pid!=="__new__"); });
+  if (S.dictation) $("#dictBtn").addEventListener("click", toggleDictation);
+}
+function setModalImage(blob){
+  if (!modal) return;
+  if (modal.previewUrl) URL.revokeObjectURL(modal.previewUrl);
+  modal.blob = blob; modal.previewUrl = URL.createObjectURL(blob);
+  $("#capPreview").src = modal.previewUrl;
+  $("#dropEmpty").classList.add("hidden"); $("#dropFilled").classList.remove("hidden");
+}
+function closeModal(){
+  if (modal && modal.quick) return finishQuick(false);
+  if (modal && modal.listening && S.dictation) S.dictation.stop().catch(()=>{});
+  if (modal && modal.previewUrl) URL.revokeObjectURL(modal.previewUrl);
+  modal = null; pmodal = null; $("#layer").innerHTML = ""; renderLayer();
+}
+let dictWired = false;
+function toggleDictation(){
+  const d = S.dictation; if (!d || !modal) return;
+  if (!dictWired){
+    dictWired = true;
+    d.onPartial(({text}) => { const h=$("#dictHint"); if (h) h.textContent = text; });
+    d.onFinal(({text}) => { const t=$("#capNote"); if (t) t.value = (t.value ? t.value.trimEnd()+" " : "") + text; const h=$("#dictHint"); if (h) h.textContent=""; });
+    d.onState(({state}) => { if (!modal) return; modal.listening = state==="listening"; const b=$("#dictBtn"); if (b){ b.setAttribute("aria-pressed", String(modal.listening)); $("#dictLbl").textContent = modal.listening?"Listening… tap to stop":"Dictate"; } });
+  }
+  if (modal.listening){ d.stop().catch(()=>{}); return; }
+  d.start().catch(e => { if (e && e.code==="not_granted"){ const b=$("#dictBtn"); if (b) b.remove(); S.dictation=null; } });
+}
+async function saveModal(){
+  if (!modal) return;
+  if (modal.quick) return finishQuick(true);
+  const note = $("#capNote").value.trim(); const why = $("#capWhy").value.trim();
+  if (!note && !why && !modal.blob){ toast("Add a note or a screenshot first."); return; }
+  let pid = modal.pid;
+  if (pid==="__new__"){ const n=$("#capNewProject").value.trim(); if (!n){ toast("Name the new project."); return; } pid = await ensureProject(n); }
+  const blob = modal.blob; const starred = $("#capStar").checked; const type = modal.type;
+  closeModal();
+  let assetId = null;
+  if (blob && S.assets){ try { assetId = (await S.assets.upload(blob)).id; } catch(_) { toast("Couldn't store the image. The note was saved."); } }
+  const id = rid("cap");
+  await put("captures", id, {projectId:pid, note, why, assetId, url:"", title:"", starred, createdAt:new Date().toISOString(), source:"web", tagStatus:"pending",
+    reviewed:true, links:[], suggestedLinks:[], ...(type?{type, typeByYou:true}:{})});
+  if (S.view.projectId!==pid) go(pid, "timeline");
+  toast("Saved. Claude is filing it…");
+  await tagCapture(id, blob && assetId ? blob : null);
+  const c = S.captures.get(id);
+  if (c && (c.suggestedLinks||[]).length) toast(`Claude suggested ${c.suggestedLinks.length} link${c.suggestedLinks.length===1?"":"s"}. Open the capture to confirm.`);
+}
+
+/* ---------- popovers ---------- */
+function showSource(id, anchor){
+  const c = S.captures.get(id); if (!c) return;
+  closePop();
+  const r = anchor.getBoundingClientRect();
+  const el = document.createElement("div"); el.className="pop"; el.id="pop"; el.setAttribute("role","dialog");
+  el.innerHTML = `${c.assetId?`<img src="${imgUrl(c.assetId)}" alt="">`:""}<b>${esc(capName(c))}</b><div style="white-space:pre-wrap">${esc(c.note||"")}</div>${c.why?`<div><b>Why:</b> ${esc(c.why)}</div>`:""}
+    <div class="small muted">${esc([c.phase, tlabel(c.type), fmtDate(c.createdAt)].filter(Boolean).join(" · "))}</div><button class="link" data-act="open" data-id="${esc(c.id)}" style="align-self:flex-start">Open details</button>`;
+  document.body.appendChild(el);
+  el.style.top = Math.max(10, Math.min(window.innerHeight - el.offsetHeight - 10, r.bottom + 6)) + "px";
+  el.style.left = Math.max(10, Math.min(window.innerWidth - 310, r.left)) + "px";
+}
+function closePop(){ const p=$("#pop"); if (p) p.remove(); }
+
+/* ---------- events ---------- */
+async function reviewOne(id){
+  const c = S.captures.get(id); if (!c) return;
+  const box = document.querySelector(`[data-ibox="${CSS.escape(id)}"]`);
+  const keep = box ? [...box.querySelectorAll("[data-sugg]")].filter(i=>i.checked).map(i=>i.dataset.sugg) : [];
+  const whyEl = box && box.querySelector(".whyIn");
+  const why = whyEl ? whyEl.value.trim() : "";
+  const links = [...new Set([...linksOf(c), ...keep])];
+  await patch("captures", id, {reviewed:true, links, suggestedLinks:[], ...(why?{why}:{})});
+  const p = S.projects.get(c.projectId); if (p && !p.reviewedOnce) patch("projects", p.id, {reviewedOnce:true});
+}
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-act]");
+  if (!t){ closePop(); return; }
+  const a = t.dataset.act;
+  if (a!=="src") closePop();
+  switch(a){
+    case "go": go(t.dataset.pid, "overview"); break;
+    case "tab": if (S.view.projectId){ S.view.tab = t.dataset.tab || "overview"; if (S.view.tab==="decisions"){ S.view.tab="timeline"; S.tlView="decisions"; }  S.drawer=null; try { localStorage.setItem("sidecar.last", JSON.stringify({projectId:S.view.projectId, tab:S.view.tab})); } catch(_){} render(); window.scrollTo(0,0); } break;
+    case "capture": openCapture(); break;
+    case "example": loadExample(); break;
+    case "newProject": openProjectModal(); break;
+    case "editProject": openProjectModal(t.dataset.pid); break;
+    case "pDelete": $("#pDelWrap").innerHTML = `<span class="small">Delete this project and all its captures? <button type="button" class="link" style="color:var(--warn)" data-act="pDeleteYes">Delete</button> <button type="button" class="link" data-act="closeModal">Cancel</button></span>`; break;
+    case "pDeleteYes": { const id = pmodal && pmodal.pid; closeModal(); if (id) deleteProject(id); break; }
+    case "closeModal": closeModal(); break;
+    case "pPhase": if (pmodal){ pmodal.phase = t.dataset.ph; document.querySelectorAll("[data-act=pPhase]").forEach(b=>b.setAttribute("aria-pressed", String(b===t))); } break;
+    case "setupStep": { const p = S.projects.get(S.view.projectId); if (p){ p.setupStep = t.dataset.step; render(); } break; }
+    case "resetDemo": if (window.__SIDECAR_DEMO_RESET) window.__SIDECAR_DEMO_RESET(); break;
+    case "desktopOn": enableDesktop(true); break;
+    case "desktopManage": D.api.permissions.manage().then(()=>enableDesktop(false)).catch(()=>{}); break;
+    case "desktopInstall": D.api.install.request().then(r => { if (r==="installed") toast("Installing… open Sidecar from your Dock or Applications."); }).catch(()=>{}); break;
+    case "quickSkip": finishQuick(false); break;
+    case "dismissIssue": { const p = S.projects.get(S.view.projectId); if (p) patch("projects", p.id, {dismissed:{...(p.dismissed||{}), [t.dataset.kind]:Number(t.dataset.n)}}); break; }
+    case "noWhy": { const c = S.captures.get(t.dataset.id); if (c) await patch("captures", c.id, {noWhyNeeded:!c.noWhyNeeded}); toast(c && !c.noWhyNeeded ? "Got it. This decision won't be flagged." : "This decision will be flagged again if it has no why."); break; }
+    case "setupHide": if (S.view.projectId) patch("projects", S.view.projectId, {setupDone:true}); break;
+    case "skipCatchup": if (S.view.projectId) patch("projects", S.view.projectId, {catchupDone:true, setupStep:null}); break;
+    case "importPick": { const f = $("#importFile"); if (f) f.click(); break; }
+    case "clearImg": if (modal){ modal.blob=null; $("#dropEmpty").classList.remove("hidden"); $("#dropFilled").classList.add("hidden"); } break;
+    case "mtype": if (modal){ modal.type = t.dataset.t; document.querySelectorAll("[data-act=mtype]").forEach(b=>b.setAttribute("aria-pressed", String(b===t))); $("#capWhyBox").classList.toggle("hidden", modal.type!=="Decision"); } break;
+    case "saveCapture": saveModal(); break;
+    case "filter": S.filter=t.dataset.f; render(); break;
+    case "tlView": S.tlView=t.dataset.v; render(); break;
+    case "dismiss": S.banner=null; render(); break;
+    case "bannerGo": { const pid = S.banner && S.banner.pid; S.banner=null; if (pid) go(pid, "inbox"); else render(); break; }
+    case "open": e.preventDefault(); openDrawer(t.dataset.id); break;
+    case "openLink": openDrawer(t.dataset.id, true); break;
+    case "closeDrawer": closeDrawer(); break;
+    case "openPicker": S.picker = true; S.pickQ=""; renderLayer(true); { const q=$("#pickQ"); if (q) q.focus(); } break;
+    case "closePicker": S.picker = false; renderLayer(true); break;
+    case "addLink": { const c = S.captures.get(S.drawer); if (c){ const links=[...new Set([...linksOf(c), t.dataset.id])]; await patch("captures", c.id, {links, suggestedLinks:(c.suggestedLinks||[]).filter(x=>x!==t.dataset.id)}); toast("Linked."); } break; }
+    case "unlink": { const c = S.captures.get(S.drawer); if (c) await patch("captures", c.id, {links:linksOf(c).filter(x=>x!==t.dataset.id)}); break; }
+    case "star": { const c=S.captures.get(t.dataset.id); if (c) patch("captures", c.id, {starred:!c.starred}); break; }
+    case "del": S.confirmDel=true; renderLayer(true); break;
+    case "delNo": S.confirmDel=false; renderLayer(true); break;
+    case "delYes": { const id=t.dataset.id; closeDrawer(); for (const x of S.captures.values()) if (Array.isArray(x.links) && x.links.includes(id)) await patch("captures", x.id, {links:x.links.filter(l=>l!==id)}); await remove("captures", id); toast("Capture deleted."); break; }
+    case "retag": tagMany([t.dataset.id]); break;
+    case "review": await reviewOne(t.dataset.id); toast("Reviewed. Moved to your timeline."); break;
+    case "reviewAll": { for (const c of projCaptures(S.view.projectId).filter(isInbox)) await reviewOne(c.id); toast("All reviewed."); break; }
+    case "zoom": e.stopPropagation(); { const lb=document.createElement("div"); lb.className="lightbox"; lb.innerHTML=`<img src="${esc(t.dataset.src)}" alt="">`; lb.addEventListener("click",()=>lb.remove()); document.body.appendChild(lb); } break;
+    case "fmt": S.view.format=t.dataset.f; render(); break;
+    case "generate": generate(); break;
+    case "stop": if (S.gen) S.gen.ctl.abort(); break;
+    case "jump": e.preventDefault(); { const s=document.getElementById("sec-"+t.dataset.i); if (s) s.scrollIntoView({behavior:"smooth"}); } break;
+    case "src": e.stopPropagation(); showSource(t.dataset.id, t); break;
+    case "answer": {
+      const inp = document.getElementById(t.dataset.input); const v = inp && inp.value.trim(); if (!v){ toast("Type an answer first."); return; } inp.value="";
+      await put("captures", rid("ans"), {projectId:S.view.projectId, note:"Q: "+t.dataset.q+"\nA: "+v, why:"", assetId:null, url:"", title:"", starred:false,
+        createdAt:new Date().toISOString(), source:"gap-answer", tagStatus:"done", phase:PHASES.includes(t.dataset.phase)?t.dataset.phase:"Develop", type:"Note", visual:"", links:[], suggestedLinks:[], reviewed:true});
+      toast("Saved as a capture. Regenerate to include it.");
+      break;
+    }
+    case "copyHtml": {
+      const html = draftHtml(S.view.projectId); const plain = draftMarkdown(S.view.projectId);
+      try { await navigator.clipboard.write([new ClipboardItem({"text/html": new Blob([html],{type:"text/html"}), "text/plain": new Blob([plain],{type:"text/plain"})})]); toast("Copied. Paste into your portfolio editor, then drop in the screenshots."); }
+      catch(_) { try { await navigator.clipboard.writeText(plain); toast("Copied as plain text."); } catch(__) { toast("Your browser blocked copying. Use Copy as Markdown."); } }
+      break;
+    }
+    case "copyMd": {
+      const md = draftMarkdown(S.view.projectId);
+      try { await navigator.clipboard.writeText(md); toast("Copied as Markdown."); }
+      catch(_) {
+        $("#layer").innerHTML = `<div class="scrim" data-act="closeModal"></div><div class="modalwrap"><div class="modal" role="dialog" aria-modal="true"><div class="row between"><h2>Copy your draft</h2><button class="icon-btn" data-act="closeModal" aria-label="Close">×</button></div><p class="small muted">Your browser blocked automatic copying. Select all and copy.</p><textarea class="inp" style="min-height:320px" readonly>${esc(md)}</textarea></div></div>`;
+        pmodal = {}; const ta=$("#layer textarea"); ta.focus(); ta.select();
+      }
+      break;
+    }
+  }
+});
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.act==="setPhase" && t.value) patch("captures", t.dataset.id, {phase:t.value, phaseByYou:true});
+  if (t.dataset.act==="setType" && t.value) patch("captures", t.dataset.id, {type:t.value, typeByYou:true});
+  if (t.dataset.field){ const c = S.captures.get(t.dataset.id); const v = t.value.trim(); if (c && String(c[t.dataset.field]||"")!==v) patch("captures", c.id, {[t.dataset.field]:v}); }
+  if (t.dataset.act==="watchToggle"){ if (t.checked) startWatch(); else stopWatch(); }
+  if (t.dataset.act==="noWhyBox") patch("captures", t.dataset.id, {noWhyNeeded:t.checked});
+  if (t.id==="importFile" && t.files.length){ importFiles(t.files); t.value=""; }
+  if (t.dataset.act==="addVisual" && t.files[0]){
+    const id=t.dataset.id, f=t.files[0];
+    if (!S.assets){ toast("Images can't be stored on this page right now."); return; }
+    S.assets.upload(f).then(up => patch("captures", id, {assetId:up.id})).then(()=>toast("Screenshot added.")).catch(()=>toast("Couldn't store the image."));
+  }
+});
+document.addEventListener("paste", (e) => {
+  if (!modal) return;
+  const item = [...(e.clipboardData && e.clipboardData.items || [])].find(i=>i.type.startsWith("image/"));
+  if (item){ e.preventDefault(); setModalImage(item.getAsFile()); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key==="Escape"){ if ($(".lightbox")) $(".lightbox").remove(); else if (modal||pmodal) closeModal(); else if (S.drawer) closeDrawer(); else closePop(); }
+  if (e.key==="Enter" && (e.metaKey||e.ctrlKey) && modal){ e.preventDefault(); saveModal(); }
+});
+$("#brand").addEventListener("click", () => go(null));
+$("#topCapture").addEventListener("click", () => openCapture());
+
+/* ---------- Mac app: capture from any app ---------- */
+const D = {api:null, on:false, ready:false, installState:null, denied:false, tmp:null, watching:false, timer:null, dir:null, seen:new Set(), since:0, trayKey:""};
+const SHORTCUT = "Alt+Shift+S";
+function targetPid(){
+  try { const t = localStorage.getItem("sidecar.target"); if (t && S.projects.has(t)) return t; } catch(_){}
+  if (S.view.projectId && S.projects.has(S.view.projectId)) return S.view.projectId;
+  const ps = [...S.projects.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  return ps[0] ? ps[0].id : null;
+}
+function setTarget(pid){ try { localStorage.setItem("sidecar.target", pid); } catch(_){} D.trayKey=""; render(); }
+function b64ToBlob(b64, mime){ const bin = atob(b64); const a = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return new Blob([a], {type:mime}); }
+function shrink(blob, maxW=1800){
+  return new Promise(res => { const u = URL.createObjectURL(blob); const im = new Image();
+    im.onload = () => { const k = Math.min(1, maxW/im.width); const c = document.createElement("canvas"); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k);
+      c.getContext("2d").drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); c.toBlob(b => res(b||blob), "image/jpeg", 0.85); };
+    im.onerror = () => { URL.revokeObjectURL(u); res(blob); }; im.src = u; });
+}
+async function frontApp(){
+  try { const r = await D.api.childProcess.exec('lsappinfo info -only name "$(lsappinfo front)"', {timeout:3000}); const m = r.stdout.match(/"LSDisplayName"="([^"]+)"/); return m ? m[1] : ""; } catch(_) { return ""; }
+}
+async function saveImageCapture(blob, extra){
+  const small = await shrink(blob);
+  const pid = targetPid() || await ensureProject("My project");
+  let assetId = null;
+  if (S.assets){ try { assetId = (await S.assets.upload(small)).id; } catch(_) { toast("Couldn't store the screenshot."); return null; } }
+  const id = rid("mac");
+  await put("captures", id, {projectId:pid, note:"", why:"", assetId, url:"", title:"", starred:false, createdAt:new Date().toISOString(),
+    tagStatus:"pending", reviewed:false, links:[], suggestedLinks:[], ...extra});
+  return {id, small};
+}
+async function desktopCapture(mode){
+  if (!D.ready || modal) return;
+  const hideAfter = !document.hasFocus();
+  const app = await frontApp();
+  const file = D.tmp + "/sidecar-" + Date.now() + ".png";
+  try { await D.api.childProcess.exec(`screencapture ${mode==="area"?"-i ":""}-x "${file}"`, {timeout:120000}); }
+  catch(e){ toast("Couldn't take the screenshot: " + (e.message||"")); return; }
+  if (!(await D.api.fs.exists(file).catch(()=>false))) return; // they pressed Esc
+  let b64; try { b64 = await D.api.fs.readFile(file, "base64"); } catch(_) { return; }
+  D.api.fs.rm(file, {force:true}).catch(()=>{});
+  const saved = await saveImageCapture(b64ToBlob(b64, "image/png"), {source:"desktop", appName:app, title: app ? "From " + app : ""});
+  if (!saved) return;
+  openQuick(saved.id, saved.small, hideAfter, app);
+  try { await D.api.window.show(); } catch(_){}
+}
+function openQuick(id, blob, hideAfter, app){
+  const url = URL.createObjectURL(blob);
+  const projects = [...S.projects.values()];
+  const pid = S.captures.get(id) ? S.captures.get(id).projectId : targetPid();
+  modal = {quick:id, blob, hideAfter, previewUrl:url, type:"", pid};
+  $("#layer").innerHTML = `<div class="scrim"></div><div class="modalwrap"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="qTitle" style="width:min(560px,100%)">
+    <div class="row between"><h2 id="qTitle" style="font-size:20px">Captured${app?` from ${esc(app)}`:""}</h2><span class="small muted">Esc to skip</span></div>
+    <img src="${url}" alt="Your screenshot" style="width:100%;max-height:220px;object-fit:cover;object-position:top;border-radius:10px;border:1px solid var(--line)">
+    <label class="small muted row" style="gap:6px">Saved to <select id="qProject" class="inp" style="width:auto">${projects.map(p=>`<option value="${esc(p.id)}" ${p.id===pid?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label>
+    <div class="typechips">${["","Decision","Insight","Feedback","Iteration","Fix"].map(t=>`<button type="button" data-act="mtype" data-t="${t}" aria-pressed="${t===""}">${t?tlabel(t):"Auto"}</button>`).join("")}</div>
+    <textarea id="capNote" class="inp" style="min-height:64px" placeholder="What is this, or why does it matter? (optional)"></textarea>
+    <div class="field hidden" id="capWhyBox"><label for="capWhy">Why? <span class="muted" style="font-weight:400">What made you decide this</span></label><input id="capWhy" class="inp whyIn" placeholder="e.g. 3 of 5 testers missed the button"></div>
+    <div class="row between"><button class="link" data-act="quickSkip">Skip</button><button class="btn primary" data-act="saveCapture">Done <span style="font-weight:400;opacity:.8">⌘↵</span></button></div>
+  </div></div>`;
+  setTimeout(() => { const n = $("#capNote"); if (n) n.focus(); }, 50);
+}
+async function finishQuick(save){
+  const m = modal; if (!m || !m.quick) return;
+  const note = save ? $("#capNote").value.trim() : ""; const why = save ? ($("#capWhy").value.trim()) : "";
+  const pid = $("#qProject") ? $("#qProject").value : m.pid;
+  URL.revokeObjectURL(m.previewUrl);
+  modal = null; $("#layer").innerHTML = ""; renderLayer();
+  const data = {projectId:pid}; if (note) data.note = note; if (why) data.why = why; if (m.type){ data.type = m.type; data.typeByYou = true; }
+  await patch("captures", m.quick, data);
+  if (pid !== targetPid()) setTarget(pid);
+  toast("Saved to your Inbox.");
+  if (m.hideAfter && D.api) D.api.window.hide().catch(()=>{});
+  tagCapture(m.quick, m.blob);
+}
+
+/* watch the normal macOS screenshot folder */
+async function shotFolder(){
+  const home = await D.api.os.homedir();
+  try { const r = await D.api.childProcess.exec("defaults read com.apple.screencapture location", {timeout:3000});
+    const v = (r.stdout||"").trim(); if (r.code===0 && v) return v.replace(/^~(?=\/|$)/, home); } catch(_){}
+  return home + "/Desktop";
+}
+async function startWatch(){
+  try {
+    D.dir = await shotFolder(); D.since = Date.now(); D.seen = new Set((await D.api.fs.readdir(D.dir)).map(e=>e.name));
+    D.watching = true; clearInterval(D.timer); D.timer = setInterval(pollShots, 4000);
+    try { localStorage.setItem("sidecar.watch", "1"); } catch(_){}
+  } catch(e){ D.watching = false; toast("Couldn't read your screenshot folder."); }
+  D.trayKey=""; render();
+}
+function stopWatch(){ D.watching = false; clearInterval(D.timer); try { localStorage.removeItem("sidecar.watch"); } catch(_){} D.trayKey=""; render(); }
+let polling = false;
+async function pollShots(){
+  if (polling || !D.watching) return; polling = true;
+  try {
+    for (const e of await D.api.fs.readdir(D.dir)){
+      if (D.seen.has(e.name)) continue; D.seen.add(e.name);
+      if (!e.isFile || !/^(screenshot|screen shot|cleanshot)/i.test(e.name) || !/\.(png|jpe?g)$/i.test(e.name)) continue;
+      const path = D.dir + "/" + e.name;
+      const st = await D.api.fs.stat(path).catch(()=>null); if (!st || st.mtimeMs < D.since - 2000) continue;
+      await new Promise(r => setTimeout(r, 800)); // let macOS finish writing it
+      const b64 = await D.api.fs.readFile(path, "base64").catch(()=>null); if (!b64) continue;
+      const saved = await saveImageCapture(b64ToBlob(b64, /\.png$/i.test(e.name) ? "image/png" : "image/jpeg"), {source:"auto", title:""});
+      if (saved){ toast("Screenshot added to your Inbox."); tagCapture(saved.id, saved.small); }
+    }
+  } catch(_){}
+  polling = false;
+}
+
+/* menu bar item */
+function trayIcon(){
+  const c = document.createElement("canvas"); c.width = c.height = 36; const g = c.getContext("2d");
+  g.fillStyle = "#000"; g.lineWidth = 4; g.strokeStyle = "#000";
+  g.beginPath(); g.roundRect(3, 8, 21, 21, 5); g.stroke();
+  g.beginPath(); g.roundRect(27, 12, 7, 17, 3); g.fill();
+  return c.toDataURL("image/png");
+}
+function dockIcon(){
+  const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d");
+  g.fillStyle = "#5B34D6"; g.beginPath(); g.roundRect(0, 0, 512, 512, 112); g.fill();
+  g.strokeStyle = "#fff"; g.lineWidth = 34; g.beginPath(); g.roundRect(96, 150, 220, 220, 44); g.stroke();
+  g.fillStyle = "#fff"; g.beginPath(); g.roundRect(346, 190, 72, 180, 30); g.fill();
+  return c.toDataURL("image/png");
+}
+function updateTray(){
+  if (!D.ready) return;
+  const ps = [...S.projects.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  const tgt = targetPid();
+  const key = JSON.stringify([ps.map(p=>p.id+p.name), tgt, D.watching]);
+  if (key === D.trayKey) return; D.trayKey = key;
+  D.api.tray.set({icon: trayIcon(), toolTip: "Capture any app with ⌥⇧S", menu: [
+    {label:"Capture an area   ⌥⇧S", click:()=>desktopCapture("area")},
+    {label:"Capture the whole screen", click:()=>desktopCapture("screen")},
+    {type:"separator"},
+    {label:"Save captures to", submenu: ps.length ? ps.map(p=>({label:p.name, type:"radio", checked:p.id===tgt, click:()=>setTarget(p.id)})) : [{label:"No projects yet", enabled:false}]},
+    {label:"Add my regular screenshots too", type:"checkbox", checked:D.watching, click:()=> D.watching ? stopWatch() : startWatch()},
+    {type:"separator"},
+    {label:"Open Sidecar", click:()=>D.api.window.show().catch(()=>{})},
+  ]}).catch(()=>{});
+}
+async function enableDesktop(fromClick){
+  const d = D.api;
+  try {
+    if (fromClick) await d.permissions.request(["full-access","shortcuts","menu-bar"]);
+    const st = await d.permissions.state();
+    if (st["full-access"]!=="granted" || st.shortcuts!=="granted"){ D.denied = st["full-access"]==="denied" || st.shortcuts==="denied"; render(); return; }
+    D.tmp = await d.os.tmpdir();
+    const ok = await d.globalShortcut.register(SHORTCUT, () => desktopCapture("area"));
+    if (!ok) toast("⌥⇧S is taken by another app. Use the menu bar icon to capture.");
+    D.ready = true; D.denied = false;
+    try { if (localStorage.getItem("sidecar.watch")) await startWatch(); } catch(_){}
+    updateTray(); render();
+  } catch(e){ toast("Couldn't turn on Mac capture: " + (e.message||"")); }
+}
+async function initDesktop(c){
+  const d = await c.use("desktop").catch(()=>null);
+  D.api = d;
+  if (d && d.fs){
+    D.on = true;
+    d.app.dock.setIcon(dockIcon()).catch(()=>{});
+    try { const st = await d.permissions.state(); if (st["full-access"]==="granted" && st.shortcuts==="granted") await enableDesktop(false); else D.denied = st["full-access"]==="denied" || st.shortcuts==="denied"; } catch(_){}
+  } else if (d && d.install){
+    try { D.installState = await d.install.state(); } catch(_){}
+  }
+  render();
+}
+function desktopRail(){
+  if (D.ready) return `<span style="color:var(--ok)">● Capture from any app is on</span><span>Press <span class="kbd">⌥⇧S</span> anywhere, or use the menu bar icon.</span>
+    <label class="row" style="gap:6px;color:var(--ink)"><input type="checkbox" data-act="watchToggle" ${D.watching?"checked":""}> Add my regular screenshots too</label>`;
+  if (D.on) return D.denied
+    ? `<span>Mac capture is off because a permission was declined.</span><button class="btn sm" data-act="desktopManage">Review permissions</button>`
+    : `<button class="btn sm primary" data-act="desktopOn">Turn on capture from any app</button><span>Lets ⌥⇧S screenshot Figma, Safari or any app straight into Sidecar.</span>`;
+  if (D.installState==="available") return `<button class="btn sm primary" data-act="desktopInstall">Install Sidecar as a Mac app</button><span>Capture from any app, not just Chrome.</span>`;
+  return "";
+}
+
+/* ---------- start ---------- */
+try { const last = JSON.parse(localStorage.getItem("sidecar.last")||"null"); if (last && last.projectId){ S.view.projectId = last.projectId; S.view.tab = last.tab || "overview"; } } catch(_){}
+render();
+(async () => {
+  const c = window.claude;
+  if (!c || !c.use){ S.storageNote = "Open this page on claude.ai to save captures and use Claude. Changes here won't be kept."; announceReady(); render(); return; }
+  const [db, assets, sample, dictation] = await Promise.all([c.use("db"), c.use("assets"), c.use("sample"), c.use("dictation")]);
+  S.db = db; S.assets = assets; S.sample = sample; S.dictation = dictation;
+  if (sample){ try { const lim = await sample.limits(); S.imgOK = !!(lim && lim.images); } catch(_) {} }
+  initDesktop(c);
+  if (db) subscribe();
+  else { S.storageNote = "Storage isn't available (are you signed in?). Changes here won't be kept."; announceReady(); }
+  render();
+})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidecar — your design process, remembered</title>
+<meta name="description" content="Sidecar captures screenshots and the reasons behind design decisions while you work, links each decision to the evidence behind it, and turns the record into a case study.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confident studio product page. IDEA: a lab notebook that writes itself.
+   PICTURE: the real product, decision trail with the capture sidebar riding beside it.
+   COLOUR: Sidecar purple band, white paper, ink. TYPE: Space Grotesk + Inter. LAYOUT: hero band, 4-step walkthrough, try-it guide. */
+:root{--p:#5B34D6;--pd:#4423B0;--pl:#F1ECFE;--ink:#17151F;--paper:#FFFFFF;--bg:#F6F5F1;--mut:#55525F;--line:#E4E1DA}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:16px/1.55 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;font-weight:600;text-wrap:balance}
+a{color:var(--p)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,18px)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--p);text-decoration:none;font-weight:600;border-radius:12px;padding:13px 20px;min-height:48px}
+.btn:hover{background:var(--pl)}
+.btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.55)}
+.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.btn.solid{background:var(--p);color:#fff}.btn.solid:hover{background:var(--pd)}
+:focus-visible{outline:3px solid #B8A6FA;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--p);color:#fff;padding:28px 0 0;overflow:hidden}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:clamp(36px,6vw,64px)}
+.brand{display:flex;align-items:center;gap:12px;font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:20px;color:#fff;text-decoration:none}
+.nav a.sm{color:#E4DCFC;text-decoration:none;font-size:15px}
+.hero h1{font-size:clamp(40px,6vw,72px);line-height:1.02;letter-spacing:-1.5px;max-width:15ch}
+.hero p.lede{font-size:clamp(18px,2vw,21px);color:#E4DCFC;max-width:56ch;margin:18px 0 28px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hero .fine{font-size:14px;color:#D3C7FA;margin-top:14px}
+.stage{position:relative;margin-top:clamp(36px,5vw,56px);height:clamp(260px,42vw,520px)}
+.shot{position:absolute;border-radius:14px 14px 0 0;overflow:hidden;box-shadow:0 30px 60px rgba(20,8,60,.35);background:#fff}
+.shot.main{left:0;right:clamp(0px,14%,170px);top:0;bottom:0}
+.shot.main .bar{height:28px;background:#ECE9F4;display:flex;gap:6px;align-items:center;padding:0 12px}
+.shot.main .bar i{width:10px;height:10px;border-radius:50%;background:#CFC9DC}
+.shot img{display:block;width:100%}
+.shot.side{right:0;width:clamp(150px,24%,270px);top:clamp(30px,5vw,60px);bottom:0;border:4px solid #fff;border-bottom:none}
+@media (max-width:600px){.shot.main{right:28%}.shot.side{width:40%}}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <nav class="nav">
+      <a class="brand" href="/"><svg width="36" height="36" viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="20" width="60" height="60" rx="12" fill="none" stroke="#fff" stroke-width="9"/><rect x="74" y="32" width="20" height="48" rx="8" fill="#fff"/></svg>Sidecar</a>
+      <a class="sm" href="#try">How to try it</a>
+    </nav>
+    <h1>Your design process, remembered.</h1>
+    <p class="lede">Sidecar captures screenshots and the <b style="color:#fff">why</b> behind your decisions while you work, connects each decision to the research and feedback that led to it, and turns that record into a case study, so no work gets left behind.</p>
+    <div class="ctas">
+      <a class="btn" href="/app/">Try the live demo →</a>
+      <a class="btn ghost" href="/sidecar-extension.zip" download>Download the Chrome extension</a>
+    </div>
+    <p class="fine">No sign-in. The demo works in any browser; the extension adds one-click capture and syncs straight into it.</p>
+    <div class="stage" aria-hidden="true">
+      <div class="shot main"><div class="bar"><i></i><i></i><i></i></div><img src="hero-trail.jpg" alt=""></div>
+      <div class="shot side"><img src="sidebar.jpg" alt=""></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.band{padding:clamp(48px,7vw,96px) 0}
+.problem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(24px,5vw,72px);align-items:start}
+.problem h2{font-size:clamp(30px,3.6vw,44px);line-height:1.08}
+.problem p{margin:0 0 14px;font-size:17px;color:var(--mut)}
+.problem p b{color:var(--ink)}
+@media (max-width:800px){.problem{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <div class="wrap problem">
+    <h2>The most valuable part of design work is the part nobody writes down.</h2>
+    <div>
+      <p>Design work is scattered across Figma, docs, articles, crits and chats. The <b>why</b> behind each choice lives in your head and fades within days.</p>
+      <p>At the end of a project you rebuild your process from memory: hunting for old screenshots, forgetting the small fixes, writing a case study that sounds generic.</p>
+      <p>Documentation tools exist, and designers don't use them, because they interrupt the work. <b>Sidecar makes capture take seconds, while the context is still fresh.</b></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.steps{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.steps h2{font-size:clamp(30px,3.6vw,44px);margin-bottom:8px}
+.steps .sub{color:var(--mut);font-size:17px;margin:0 0 40px}
+.step{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:clamp(20px,4vw,56px);align-items:center;padding:28px 0;border-top:1px solid var(--line)}
+.step .n{font-family:"Space Grotesk",sans-serif;color:var(--p);font-weight:600;font-size:15px}
+.step h3{font-size:clamp(24px,2.6vw,32px);margin:4px 0 10px}
+.step p{margin:0;color:var(--mut);font-size:17px;max-width:46ch}
+.step .pic{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.step .pic img{display:block;width:100%}
+.step .pic.tall{max-width:300px;justify-self:center}
+@media (max-width:800px){.step{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band steps">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Four steps. Only the first one happens while you're working, and it takes seconds.</p>
+    <div class="step"><div><span class="n">1 · While you work</span><h3>Capture</h3><p>Open the sidebar on any site, screenshot the tab, tap what it is (a decision, research, feedback) and add one line on why. Or press ⌥⇧S for an instant screenshot, or right-click any text to save it as research.</p></div><div class="pic tall"><img src="sidebar.jpg" alt="The Sidecar sidebar with a decision and its reason filled in" loading="lazy"></div></div>
+    <div class="step"><div><span class="n">2 · Once a session, about a minute</span><h3>Review</h3><p>Captures land in an Inbox. Claude files each one by phase and type and suggests which earlier work it builds on. You confirm, keep the right links, and add any missing why.</p></div><div class="pic"><img src="hero-inbox.jpg" alt="The Inbox with captures and suggested links" loading="lazy"></div></div>
+    <div class="step"><div><span class="n">3 · Always up to date</span><h3>See every decision, and why</h3><p>Each decision sits between what led to it and what came after. A quiet “Worth a look” panel points out decisions with no reason, and you can mark the ones that don't need one.</p></div><div class="pic"><img src="hero-trail.jpg" alt="Decisions view: evidence, decision with its reason, and what came after" loading="lazy"></div></div>
+    <div class="step"><div><span class="n">4 · When you need it</span><h3>Tell the story</h3><p>Generate a case study or presentation from your record. Every paragraph links back to the captures it came from, and where there's no evidence, Sidecar asks you instead of making things up.</p></div><div class="pic"><img src="case.jpg" alt="A drafted case study with source links and story gaps" loading="lazy"></div></div>
+  </div>
+</section>
+
+<style>
+.try{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media (max-width:860px){.try{grid-template-columns:minmax(0,1fr)}}
+.try h2{font-size:clamp(28px,3.2vw,40px);margin-bottom:16px}
+.try ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px;font-size:17px}
+.try ol b{font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+.card h3{font-size:20px;margin-bottom:10px}
+.card ol{font-size:15px;gap:8px}
+code{background:var(--pl);color:var(--pd);padding:2px 6px;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--mut);margin-top:16px}
+</style>
+<section class="band" id="try">
+  <div class="wrap try">
+    <div>
+      <h2>Try it in two minutes</h2>
+      <ol>
+        <li><a href="/app/"><b>Open the live demo.</b></a> The “Sidecar” project is the real record of how I designed and built this product, including the decisions I changed my mind on.</li>
+        <li><b>Inbox:</b> review the two new captures and accept the links Sidecar suggests.</li>
+        <li><b>Timeline → Decisions:</b> follow a decision back to the evidence behind it, like “Brought the Inbox back.”</li>
+        <li><b>Case study:</b> press Generate and click any “Source” to see where a sentence came from.</li>
+        <li><b>Make it yours:</b> start a new project and take a capture, or load the Fit AI example.</li>
+      </ol>
+      <p class="note">Demo mode saves everything in your browser only. Claude's filing and drafting are simulated with simple rules here. The full version runs on Claude and also installs as a Mac app, so ⌥⇧S captures from any app (Figma, Safari, Notion), not just Chrome.</p>
+    </div>
+    <div class="card">
+      <h3>Optional: install the Chrome extension</h3>
+      <ol>
+        <li><a href="/sidecar-extension.zip" download>Download</a> and unzip <code>sidecar-extension.zip</code>.</li>
+        <li>Go to <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</li>
+        <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
+        <li>Pin Sidecar. Press <b>⌥⇧C</b> on any site to capture.</li>
+        <li>Keep the demo open in a tab: captures sync into its Inbox automatically.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mut);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+<footer><div class="wrap"><span>Designed and built by Lily Kim</span><a href="/presentation/">Earlier class presentation (v1, Nov 2026)</a></div></footer>
+</body>
+</html>
